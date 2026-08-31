@@ -123,15 +123,12 @@
   <button class="srow on" id="swGlobe"><span class="lab">Projection globe<span class="sub">Sinon carte a plat</span></span><span class="track"><span class="knob"></span></span></button>
   <button class="srow" id="swTilt"><span class="lab">Vue inclinee<span class="sub">Perspective 3D</span></span><span class="track"><span class="knob"></span></span></button>
   <div class="sdiv"></div>
-  <h2>Donnees</h2>
-  <button class="srow on" id="swLive"><span class="lab">GDELT en direct<span class="sub" id="subLive">Articles reels, maj 15 min</span></span><span class="track"><span class="knob"></span></span></button>
-  <div class="sdiv"></div>
   <h2>Punaises</h2>
   <button class="srow on" id="swPins"><span class="lab">Afficher les punaises</span><span class="track"><span class="knob"></span></span></button>
   <button class="srow" id="sw3d"><span class="lab">Punaises en 3D<span class="sub" id="sub3d">Volumes reels</span></span><span class="track"><span class="knob"></span></span></button>
 </div>
 
-<div class="zoombadge"><b id="zval">0</b><span id="zlabel">monde</span><br><span id="pcount" style="opacity:.6"></span><br><span id="src" style="opacity:.5;font-size:9.5px">demo</span></div>
+<div class="zoombadge"><b id="zval">0</b><span id="zlabel">monde</span><br><span id="pcount" style="opacity:.6"></span></div>
 
 <div class="legend">
   <h3>Thèmes</h3>
@@ -210,74 +207,48 @@ return maplibregl$1;
 //# sourceMappingURL=maplibre-gl.js.map
 </script>
 <script>
-/* ============ CIEL ETOILE (canvas independant, derriere la carte) ============ */
+
+/* ============ CIEL ETOILE ============ */
 (function(){
-  var cv=document.getElementById('stars'), ctx=cv.getContext('2d');
+  var cv=document.getElementById('stars'),ctx=cv.getContext('2d');
   var W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
-  var stars=[], shooters=[], nextShoot=0;
-
+  var stars=[],shooters=[],nextShoot=0;
   function resize(){
-    W=window.innerWidth; H=window.innerHeight;
-    cv.width=W*DPR; cv.height=H*DPR;
-    cv.style.width=W+'px'; cv.style.height=H+'px';
+    W=window.innerWidth;H=window.innerHeight;
+    cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
     ctx.setTransform(DPR,0,0,DPR,0,0);
-    var n=Math.round(W*H/5200);
-    if(n>420) n=420; if(n<120) n=120;
+    var n=Math.min(420,Math.max(120,Math.round(W*H/5200)));
     stars=[];
-    for(var i=0;i<n;i++){
-      stars.push({ x:Math.random()*W, y:Math.random()*H,
-        r:Math.random()*1.1+0.25, base:Math.random()*0.5+0.25,
-        sp:Math.random()*1.6+0.4, ph:Math.random()*Math.PI*2,
-        warm:Math.random()<0.18 });
-    }
+    for(var i=0;i<n;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.1+0.25,
+      base:Math.random()*0.5+0.25,sp:Math.random()*1.6+0.4,ph:Math.random()*6.28,warm:Math.random()<0.18});
   }
-  window.addEventListener('resize',resize); resize();
-
+  window.addEventListener('resize',resize);resize();
   function spawn(){
-    var fromLeft=Math.random()<0.5;
-    shooters.push({
-      x: fromLeft ? -60 : W*Math.random()*0.6+W*0.4,
-      y: Math.random()*H*0.55,
-      vx:(fromLeft?1:-1)*(5.5+Math.random()*3.5),
-      vy: 1.8+Math.random()*1.6,
-      life:0, max:70+Math.random()*40, len:90+Math.random()*70
-    });
+    var fl=Math.random()<0.5;
+    shooters.push({x:fl?-60:W*Math.random()*0.6+W*0.4,y:Math.random()*H*0.55,
+      vx:(fl?1:-1)*(5.5+Math.random()*3.5),vy:1.8+Math.random()*1.6,life:0,max:70+Math.random()*40,len:90+Math.random()*70});
   }
-
   var t0=performance.now();
   function frame(now){
-    var t=(now-t0)/1000;
-    ctx.clearRect(0,0,W,H);
-
-    // legere nebuleuse pour eviter le noir plat
+    var t=(now-t0)/1000;ctx.clearRect(0,0,W,H);
     var g=ctx.createRadialGradient(W*0.75,H*0.18,0,W*0.75,H*0.18,Math.max(W,H)*0.75);
-    g.addColorStop(0,'rgba(26,34,58,.10)'); g.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-
+    g.addColorStop(0,'rgba(26,34,58,.10)');g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     for(var i=0;i<stars.length;i++){
-      var s=stars[i];
-      var a=s.base+Math.sin(t*s.sp+s.ph)*0.28;
-      if(a<0.05) a=0.05; if(a>1) a=1;
-      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.2832);
-      ctx.fillStyle= s.warm ? 'rgba(255,226,190,'+a+')' : 'rgba(226,238,255,'+a+')';
-      ctx.fill();
+      var s=stars[i],a=s.base+Math.sin(t*s.sp+s.ph)*0.28;
+      if(a<0.05)a=0.05;if(a>1)a=1;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);
+      ctx.fillStyle=s.warm?'rgba(255,226,190,'+a+')':'rgba(226,238,255,'+a+')';ctx.fill();
     }
-
-    if(now>nextShoot){ spawn(); nextShoot=now+2600+Math.random()*6000; }
+    if(now>nextShoot){spawn();nextShoot=now+2600+Math.random()*6000;}
     for(var j=shooters.length-1;j>=0;j--){
-      var m=shooters[j]; m.life++;
-      m.x+=m.vx; m.y+=m.vy;
-      var k=m.life/m.max, fade=k<0.18?k/0.18:(1-k)/0.82;
-      if(fade<0) fade=0;
-      var tx=m.x-m.vx/Math.hypot(m.vx,m.vy)*m.len, ty=m.y-m.vy/Math.hypot(m.vx,m.vy)*m.len;
+      var m=shooters[j];m.life++;m.x+=m.vx;m.y+=m.vy;
+      var k=m.life/m.max,fade=k<0.18?k/0.18:(1-k)/0.82;if(fade<0)fade=0;
+      var hyp=Math.hypot(m.vx,m.vy),tx=m.x-m.vx/hyp*m.len,ty=m.y-m.vy/hyp*m.len;
       var lg=ctx.createLinearGradient(m.x,m.y,tx,ty);
-      lg.addColorStop(0,'rgba(255,255,255,'+(0.9*fade)+')');
-      lg.addColorStop(.35,'rgba(190,214,255,'+(0.35*fade)+')');
-      lg.addColorStop(1,'rgba(190,214,255,0)');
-      ctx.strokeStyle=lg; ctx.lineWidth=1.8; ctx.lineCap='round';
-      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(tx,ty); ctx.stroke();
-      ctx.beginPath(); ctx.arc(m.x,m.y,1.7,0,6.2832);
-      ctx.fillStyle='rgba(255,255,255,'+(0.95*fade)+')'; ctx.fill();
+      lg.addColorStop(0,'rgba(255,255,255,'+(0.9*fade)+')');lg.addColorStop(.35,'rgba(190,214,255,'+(0.35*fade)+')');lg.addColorStop(1,'rgba(190,214,255,0)');
+      ctx.strokeStyle=lg;ctx.lineWidth=1.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(tx,ty);ctx.stroke();
+      ctx.beginPath();ctx.arc(m.x,m.y,1.7,0,6.28);ctx.fillStyle='rgba(255,255,255,'+(0.95*fade)+')';ctx.fill();
       if(m.life>m.max||m.x<-200||m.x>W+200||m.y>H+120) shooters.splice(j,1);
     }
     requestAnimationFrame(frame);
@@ -287,633 +258,294 @@ return maplibregl$1;
 
 /* ============ CARTE ============ */
 (function(){
-  var DATA = {"themes": {"conflit": "#ff1e3c", "politique": "#2e7dff", "economie": "#00d97e", "climat": "#ffc400", "societe": "#c74dff", "sport": "#ff8a1e"}, "labels": {"conflit": "Guerre", "politique": "Politique", "economie": "Économie", "climat": "Climat", "societe": "Société", "sport": "Sport"}, "pins": [{"lat": 32.908, "lng": 45.232, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Moyen-Orient", "source": "DW", "ts": 1788035580, "idx": 0, "rot": -4.9, "scl": 0.899}, {"lat": 37.822, "lng": 135.218, "theme": "sport", "color": "#ff8a1e", "title": "Transfert record confirmé", "zone": "Japon", "source": "BBC", "ts": 1787697720, "idx": 761, "rot": 4.2, "scl": 0.879}, {"lat": 52.725, "lng": 0.888, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "UK", "source": "Reuters", "ts": 1788159360, "idx": 522, "rot": 1.0, "scl": 0.955}, {"lat": 47.396, "lng": 0.042, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Europe Ouest", "source": "Le Monde", "ts": 1787709720, "idx": 283, "rot": -12.4, "scl": 0.992}, {"lat": 35.272, "lng": 40.335, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Moyen-Orient", "source": "Le Monde", "ts": 1787958060, "idx": 44, "rot": -13.0, "scl": 0.973}, {"lat": 31.693, "lng": 113.622, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "AFP", "ts": 1787670120, "idx": 805, "rot": -12.0, "scl": 0.884}, {"lat": 45.473, "lng": 28.23, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Ukraine", "source": "Bloomberg", "ts": 1788117900, "idx": 566, "rot": -2.1, "scl": 1.075}, {"lat": 47.184, "lng": 0.911, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Europe Ouest", "source": "BBC", "ts": 1787890620, "idx": 327, "rot": -10.5, "scl": 0.918}, {"lat": 34.849, "lng": 8.033, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Afrique Nord", "source": "AFP", "ts": 1787600940, "idx": 88, "rot": 3.6, "scl": 1.106}, {"lat": 44.505, "lng": -4.173, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "Europe Ouest", "source": "BBC", "ts": 1787607540, "idx": 849, "rot": 2.2, "scl": 0.963}, {"lat": 13.988, "lng": 30.147, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Soudan", "source": "Reuters", "ts": 1787881380, "idx": 610, "rot": 13.3, "scl": 0.872}, {"lat": -20.217, "lng": -45.426, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Amérique Sud", "source": "The Guardian", "ts": 1788162360, "idx": 371, "rot": 10.0, "scl": 0.935}, {"lat": 55.998, "lng": 48.414, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Russie", "source": "France 24", "ts": 1787628480, "idx": 132, "rot": -10.0, "scl": 0.891}, {"lat": 48.843, "lng": 36.376, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "Reuters", "ts": 1788022860, "idx": 893, "rot": -5.4, "scl": 1.072}, {"lat": 36.918, "lng": 135.085, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Japon", "source": "Le Monde", "ts": 1787894700, "idx": 654, "rot": -8.9, "scl": 1.011}, {"lat": 50.925, "lng": 27.961, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Ukraine", "source": "Le Monde", "ts": 1787919360, "idx": 415, "rot": 3.9, "scl": 0.957}, {"lat": 29.479, "lng": 121.261, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "AP", "ts": 1787612700, "idx": 176, "rot": 1.3, "scl": 0.876}, {"lat": 34.3, "lng": 117.998, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Chine Est", "source": "Le Monde", "ts": 1787678100, "idx": 937, "rot": -12.3, "scl": 0.914}, {"lat": 49.049, "lng": 27.589, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1788117060, "idx": 698, "rot": 5.1, "scl": 0.971}, {"lat": 47.134, "lng": 28.584, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Ukraine", "source": "Bloomberg", "ts": 1788084240, "idx": 459, "rot": -5.2, "scl": 1.012}, {"lat": 3.654, "lng": 106.958, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Asie SE", "source": "Bloomberg", "ts": 1787730480, "idx": 220, "rot": -1.3, "scl": 0.938}, {"lat": -34.327, "lng": 153.336, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "Australie", "source": "Reuters", "ts": 1788126960, "idx": 981, "rot": 8.2, "scl": 1.042}, {"lat": 23.562, "lng": 82.664, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Inde", "source": "Al Jazeera", "ts": 1788110940, "idx": 742, "rot": -7.2, "scl": 1.009}, {"lat": 37.15, "lng": 34.046, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Turquie", "source": "BBC", "ts": 1787920380, "idx": 503, "rot": 0.7, "scl": 1.088}, {"lat": 36.75, "lng": 128.455, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Corée", "source": "AP", "ts": 1788012600, "idx": 264, "rot": 6.4, "scl": 0.935}, {"lat": 49.305, "lng": 27.682, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "Le Monde", "ts": 1787910900, "idx": 25, "rot": 13.4, "scl": 0.891}, {"lat": 35.461, "lng": -72.554, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "USA Est", "source": "AP", "ts": 1787966880, "idx": 786, "rot": -2.3, "scl": 1.057}, {"lat": 27.43, "lng": 43.208, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Moyen-Orient", "source": "Le Monde", "ts": 1787898420, "idx": 547, "rot": -9.7, "scl": 0.987}, {"lat": 49.84, "lng": 1.574, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "UK", "source": "AFP", "ts": 1787584980, "idx": 308, "rot": -12.9, "scl": 1.034}, {"lat": 33.485, "lng": -118.037, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "USA Ouest", "source": "AP", "ts": 1787879760, "idx": 69, "rot": 7.4, "scl": 1.009}, {"lat": 52.357, "lng": 31.418, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1787963820, "idx": 830, "rot": 10.5, "scl": 0.942}, {"lat": 33.5, "lng": 36.665, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Gaza/Israël", "source": "Al Jazeera", "ts": 1788160320, "idx": 591, "rot": 5.5, "scl": 1.015}, {"lat": 29.753, "lng": 34.372, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Gaza/Israël", "source": "BBC", "ts": 1788006060, "idx": 352, "rot": 2.2, "scl": 0.979}, {"lat": 34.666, "lng": 118.764, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Chine Est", "source": "BBC", "ts": 1787677560, "idx": 113, "rot": 9.5, "scl": 1.106}, {"lat": -9.825, "lng": -46.865, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Amérique Sud", "source": "AP", "ts": 1788105840, "idx": 874, "rot": -0.7, "scl": 1.033}, {"lat": 39.786, "lng": -125.079, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "USA Ouest", "source": "France 24", "ts": 1787580120, "idx": 635, "rot": -12.3, "scl": 1.042}, {"lat": 40.784, "lng": -77.677, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "USA Est", "source": "AP", "ts": 1787868060, "idx": 396, "rot": 4.1, "scl": 1.118}, {"lat": 44.866, "lng": 35.805, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "BBC", "ts": 1788082860, "idx": 157, "rot": 9.0, "scl": 0.934}, {"lat": 37.804, "lng": 45.213, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Moyen-Orient", "source": "AFP", "ts": 1787794800, "idx": 918, "rot": -3.2, "scl": 1.034}, {"lat": 36.484, "lng": 127.963, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Corée", "source": "Reuters", "ts": 1787949480, "idx": 679, "rot": -13.4, "scl": 0.98}, {"lat": 37.907, "lng": 136.812, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Japon", "source": "Le Monde", "ts": 1787927580, "idx": 440, "rot": -9.3, "scl": 0.89}, {"lat": 31.691, "lng": 36.808, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "Reuters", "ts": 1787762220, "idx": 201, "rot": -12.3, "scl": 1.06}, {"lat": 40.703, "lng": -79.292, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "USA Est", "source": "AP", "ts": 1787839620, "idx": 962, "rot": -10.4, "scl": 0.924}, {"lat": 54.697, "lng": 9.207, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Europe Ouest", "source": "BBC", "ts": 1787748540, "idx": 723, "rot": -3.1, "scl": 1.087}, {"lat": 35.501, "lng": -120.292, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "USA Ouest", "source": "AFP", "ts": 1788123900, "idx": 484, "rot": -11.7, "scl": 0.977}, {"lat": 30.455, "lng": 37.249, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "BBC", "ts": 1788093960, "idx": 245, "rot": 1.4, "scl": 1.09}, {"lat": 29.051, "lng": 111.668, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Chine Est", "source": "AFP", "ts": 1787735340, "idx": 6, "rot": 8.9, "scl": 1.085}, {"lat": 26.475, "lng": 123.844, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Chine Est", "source": "The Guardian", "ts": 1788048300, "idx": 767, "rot": -6.2, "scl": 0.968}, {"lat": 11.011, "lng": 25.599, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Soudan", "source": "The Guardian", "ts": 1787776140, "idx": 528, "rot": -4.0, "scl": 1.09}, {"lat": 51.54, "lng": -4.32, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "UK", "source": "AP", "ts": 1787912160, "idx": 289, "rot": 12.8, "scl": 0.899}, {"lat": -11.275, "lng": -47.325, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Amérique Sud", "source": "AFP", "ts": 1787948100, "idx": 50, "rot": -9.1, "scl": 0.92}, {"lat": 38.259, "lng": 128.32, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Corée", "source": "The Guardian", "ts": 1787704020, "idx": 811, "rot": -7.5, "scl": 0.986}, {"lat": 28.442, "lng": 39.546, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Moyen-Orient", "source": "Al Jazeera", "ts": 1787883720, "idx": 572, "rot": 2.5, "scl": 0.928}, {"lat": 49.665, "lng": 32.506, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Ukraine", "source": "DW", "ts": 1788128520, "idx": 333, "rot": -13.9, "scl": 0.969}, {"lat": 11.415, "lng": 28.705, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Soudan", "source": "Le Monde", "ts": 1788080340, "idx": 94, "rot": -3.7, "scl": 1.007}, {"lat": 54.128, "lng": -5.389, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "UK", "source": "BBC", "ts": 1787737620, "idx": 855, "rot": 12.7, "scl": 1.04}, {"lat": 45.899, "lng": 33.746, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Ukraine", "source": "Reuters", "ts": 1787873880, "idx": 616, "rot": 0.4, "scl": 1.021}, {"lat": 46.37, "lng": 12.437, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "Europe Ouest", "source": "BBC", "ts": 1788050520, "idx": 377, "rot": 4.9, "scl": 0.874}, {"lat": -12.851, "lng": -58.045, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Amérique Sud", "source": "France 24", "ts": 1787656560, "idx": 138, "rot": 11.2, "scl": 1.063}, {"lat": 25.08, "lng": 81.265, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Inde", "source": "The Guardian", "ts": 1787583240, "idx": 899, "rot": 10.5, "scl": 1.067}, {"lat": 15.847, "lng": 28.659, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Soudan", "source": "France 24", "ts": 1788134400, "idx": 660, "rot": -3.0, "scl": 0.964}, {"lat": 35.569, "lng": 122.436, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Chine Est", "source": "The Guardian", "ts": 1787938920, "idx": 421, "rot": -11.1, "scl": 1.025}, {"lat": 37.077, "lng": 129.235, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Corée", "source": "AFP", "ts": 1787915880, "idx": 182, "rot": -12.3, "scl": 0.878}, {"lat": 37.174, "lng": 45.185, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Moyen-Orient", "source": "Al Jazeera", "ts": 1787714100, "idx": 943, "rot": -8.2, "scl": 0.902}, {"lat": -26.185, "lng": 31.493, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Afrique Sud", "source": "Reuters", "ts": 1788042780, "idx": 704, "rot": -4.5, "scl": 0.874}, {"lat": 31.478, "lng": 121.181, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Chine Est", "source": "Le Monde", "ts": 1788075420, "idx": 465, "rot": -14.0, "scl": 0.899}, {"lat": 30.869, "lng": 36.723, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1787965560, "idx": 226, "rot": -11.2, "scl": 0.955}, {"lat": 28.904, "lng": 123.07, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "AFP", "ts": 1787858400, "idx": 987, "rot": -13.3, "scl": 1.087}, {"lat": 38.054, "lng": 138.26, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "Japon", "source": "The Guardian", "ts": 1788052800, "idx": 748, "rot": 3.2, "scl": 0.899}, {"lat": 45.185, "lng": 28.735, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "AFP", "ts": 1788106260, "idx": 509, "rot": -6.9, "scl": 0.95}, {"lat": 27.514, "lng": 51.169, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Moyen-Orient", "source": "The Guardian", "ts": 1787947440, "idx": 270, "rot": -3.8, "scl": 0.892}, {"lat": 37.425, "lng": -79.25, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "USA Est", "source": "The Guardian", "ts": 1787816760, "idx": 31, "rot": 9.8, "scl": 1.118}, {"lat": 37.268, "lng": 139.954, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Japon", "source": "France 24", "ts": 1787599020, "idx": 792, "rot": -1.0, "scl": 0.986}, {"lat": 21.44, "lng": 80.882, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Inde", "source": "DW", "ts": 1788058560, "idx": 553, "rot": -11.6, "scl": 0.887}, {"lat": -18.161, "lng": 47.148, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Madagascar", "source": "The Guardian", "ts": 1787864280, "idx": 314, "rot": -4.4, "scl": 0.929}, {"lat": 47.822, "lng": 106.137, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Mongolie", "source": "AFP", "ts": 1787580660, "idx": 75, "rot": 9.2, "scl": 0.902}, {"lat": 56.6, "lng": 44.881, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Russie", "source": "AFP", "ts": 1787761440, "idx": 836, "rot": -13.4, "scl": 1.107}, {"lat": 48.032, "lng": 5.804, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Europe Ouest", "source": "France 24", "ts": 1787751900, "idx": 597, "rot": 0.8, "scl": 0.898}, {"lat": 39.617, "lng": -74.486, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "USA Est", "source": "Bloomberg", "ts": 1787900100, "idx": 358, "rot": 1.2, "scl": 0.867}, {"lat": -15.855, "lng": -54.205, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Amérique Sud", "source": "BBC", "ts": 1788046980, "idx": 119, "rot": 0.8, "scl": 1.114}, {"lat": -21.366, "lng": -58.109, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Amérique Sud", "source": "AFP", "ts": 1787652720, "idx": 880, "rot": 10.2, "scl": 1.041}, {"lat": 44.509, "lng": 9.112, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Europe Ouest", "source": "BBC", "ts": 1788089220, "idx": 641, "rot": -6.7, "scl": 0.955}, {"lat": 38.522, "lng": -77.912, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "USA Est", "source": "BBC", "ts": 1787750160, "idx": 402, "rot": -9.3, "scl": 1.061}, {"lat": 6.432, "lng": 111.595, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Asie SE", "source": "Reuters", "ts": 1788036540, "idx": 163, "rot": 0.9, "scl": 1.063}, {"lat": 26.304, "lng": 71.052, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Inde", "source": "Bloomberg", "ts": 1787714160, "idx": 924, "rot": -4.8, "scl": 0.918}, {"lat": -20.587, "lng": -64.328, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Amérique Sud", "source": "Bloomberg", "ts": 1787944140, "idx": 685, "rot": 8.7, "scl": 1.116}, {"lat": 39.612, "lng": -115.951, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "USA Ouest", "source": "Reuters", "ts": 1787688720, "idx": 446, "rot": 9.9, "scl": 1.07}, {"lat": -8.194, "lng": -55.559, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Amérique Sud", "source": "AP", "ts": 1787782800, "idx": 207, "rot": 8.9, "scl": 1.052}, {"lat": 33.373, "lng": 31.917, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Gaza/Israël", "source": "Al Jazeera", "ts": 1787715840, "idx": 968, "rot": -7.7, "scl": 0.995}, {"lat": 48.689, "lng": 12.553, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Europe Ouest", "source": "Reuters", "ts": 1787708220, "idx": 729, "rot": -4.0, "scl": 0.868}, {"lat": 31.679, "lng": 34.295, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "DW", "ts": 1787771700, "idx": 490, "rot": -13.2, "scl": 0.933}, {"lat": -15.156, "lng": -47.022, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Amérique Sud", "source": "AP", "ts": 1788130020, "idx": 251, "rot": -6.7, "scl": 1.04}, {"lat": 41.335, "lng": -76.841, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "USA Est", "source": "Le Monde", "ts": 1787740380, "idx": 12, "rot": 12.8, "scl": 0.976}, {"lat": 14.827, "lng": 25.303, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Soudan", "source": "BBC", "ts": 1787648400, "idx": 773, "rot": 12.2, "scl": 1.117}, {"lat": 32.33, "lng": 124.735, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Chine Est", "source": "AFP", "ts": 1788168720, "idx": 534, "rot": 12.7, "scl": 0.955}, {"lat": 20.51, "lng": 75.03, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Inde", "source": "Reuters", "ts": 1787939340, "idx": 295, "rot": -7.8, "scl": 0.919}, {"lat": 38.22, "lng": 31.732, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Turquie", "source": "BBC", "ts": 1787747520, "idx": 56, "rot": -8.5, "scl": 0.913}, {"lat": 35.571, "lng": -76.634, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "USA Est", "source": "Al Jazeera", "ts": 1787772000, "idx": 817, "rot": 3.5, "scl": 1.094}, {"lat": 32.701, "lng": 44.495, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Moyen-Orient", "source": "Al Jazeera", "ts": 1787643660, "idx": 578, "rot": 9.5, "scl": 0.985}, {"lat": 23.513, "lng": 78.813, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Inde", "source": "France 24", "ts": 1787887020, "idx": 339, "rot": 4.3, "scl": 1.068}, {"lat": 32.188, "lng": 35.516, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1787953800, "idx": 100, "rot": -11.6, "scl": 1.032}, {"lat": 38.503, "lng": -125.372, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "USA Ouest", "source": "AFP", "ts": 1788119940, "idx": 861, "rot": 11.5, "scl": 1.063}, {"lat": 48.17, "lng": 26.794, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Ukraine", "source": "The Guardian", "ts": 1787875380, "idx": 622, "rot": 7.0, "scl": 0.984}, {"lat": 32.278, "lng": 47.696, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Moyen-Orient", "source": "AFP", "ts": 1787867880, "idx": 383, "rot": -9.0, "scl": 1.065}, {"lat": 46.56, "lng": 29.204, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "France 24", "ts": 1787585880, "idx": 144, "rot": -4.7, "scl": 1.068}, {"lat": 35.311, "lng": -77.252, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "USA Est", "source": "The Guardian", "ts": 1787765640, "idx": 905, "rot": 13.2, "scl": 0.963}, {"lat": 49.304, "lng": 37.677, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Ukraine", "source": "BBC", "ts": 1788107220, "idx": 666, "rot": -2.8, "scl": 1.106}, {"lat": 9.754, "lng": 7.171, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Sahel", "source": "The Guardian", "ts": 1787997180, "idx": 427, "rot": 6.3, "scl": 0.904}, {"lat": 39.622, "lng": -73.313, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "USA Est", "source": "Reuters", "ts": 1787581560, "idx": 188, "rot": -10.4, "scl": 0.899}, {"lat": 41.503, "lng": -4.632, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787961060, "idx": 949, "rot": 11.3, "scl": 1.07}, {"lat": 34.637, "lng": 140.137, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "Japon", "source": "Al Jazeera", "ts": 1787764260, "idx": 710, "rot": -9.9, "scl": 1.075}, {"lat": 51.706, "lng": 0.807, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "UK", "source": "BBC", "ts": 1788169200, "idx": 471, "rot": 13.4, "scl": 1.031}, {"lat": 52.974, "lng": 1.079, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "UK", "source": "The Guardian", "ts": 1788078180, "idx": 232, "rot": -4.2, "scl": 1.003}, {"lat": 33.011, "lng": 12.734, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Afrique Nord", "source": "Bloomberg", "ts": 1787875860, "idx": 993, "rot": -10.3, "scl": 0.864}, {"lat": 30.139, "lng": 37.548, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1788135360, "idx": 754, "rot": 13.2, "scl": 1.029}, {"lat": 36.251, "lng": -117.884, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "USA Ouest", "source": "BBC", "ts": 1787748060, "idx": 515, "rot": 0.7, "scl": 1.103}, {"lat": 33.253, "lng": 32.528, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Gaza/Israël", "source": "France 24", "ts": 1787727960, "idx": 276, "rot": -1.9, "scl": 1.087}, {"lat": 38.838, "lng": 126.132, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Corée", "source": "Le Monde", "ts": 1787717100, "idx": 37, "rot": 9.1, "scl": 0.915}, {"lat": 12.846, "lng": 6.38, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Sahel", "source": "The Guardian", "ts": 1788158520, "idx": 798, "rot": -6.9, "scl": 0.936}, {"lat": 41.619, "lng": -76.324, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "USA Est", "source": "Al Jazeera", "ts": 1787632620, "idx": 559, "rot": -7.3, "scl": 1.012}, {"lat": 46.339, "lng": 1.179, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787894460, "idx": 320, "rot": -6.7, "scl": 0.969}, {"lat": -6.419, "lng": -155.738, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Pacifique", "source": "AP", "ts": 1787773560, "idx": 81, "rot": -10.3, "scl": 1.097}, {"lat": 53.077, "lng": 29.182, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Ukraine", "source": "France 24", "ts": 1787904300, "idx": 842, "rot": -4.1, "scl": 0.979}, {"lat": 30.15, "lng": 37.575, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "DW", "ts": 1788147120, "idx": 603, "rot": 2.3, "scl": 1.095}, {"lat": 45.334, "lng": 30.579, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Ukraine", "source": "France 24", "ts": 1787664540, "idx": 364, "rot": -2.2, "scl": 1.099}, {"lat": 16.194, "lng": 34.338, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Soudan", "source": "AP", "ts": 1787877300, "idx": 125, "rot": 0.0, "scl": 0.998}, {"lat": 29.465, "lng": 36.822, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Moyen-Orient", "source": "Bloomberg", "ts": 1788072540, "idx": 886, "rot": 0.7, "scl": 0.865}, {"lat": 39.631, "lng": -117.959, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1787768460, "idx": 647, "rot": -1.7, "scl": 0.908}, {"lat": 52.031, "lng": 26.138, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1787656860, "idx": 408, "rot": -13.9, "scl": 1.068}, {"lat": 32.788, "lng": 32.684, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "DW", "ts": 1787944020, "idx": 169, "rot": -9.2, "scl": 0.983}, {"lat": 52.03, "lng": 6.501, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Europe Ouest", "source": "France 24", "ts": 1787766780, "idx": 930, "rot": 6.3, "scl": 1.005}, {"lat": 37.04, "lng": 138.634, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Japon", "source": "France 24", "ts": 1787644800, "idx": 691, "rot": -4.9, "scl": 0.995}, {"lat": 26.999, "lng": 123.747, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Chine Est", "source": "Bloomberg", "ts": 1787841060, "idx": 452, "rot": 1.6, "scl": 1.064}, {"lat": 6.389, "lng": 112.837, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Asie SE", "source": "Reuters", "ts": 1788021180, "idx": 213, "rot": -11.0, "scl": 1.006}, {"lat": 32.338, "lng": 36.401, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Gaza/Israël", "source": "AFP", "ts": 1787589120, "idx": 974, "rot": -7.0, "scl": 0.932}, {"lat": 38.217, "lng": 126.649, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Corée", "source": "DW", "ts": 1788126540, "idx": 735, "rot": 7.6, "scl": 0.992}, {"lat": 36.422, "lng": 48.74, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Moyen-Orient", "source": "Bloomberg", "ts": 1787843400, "idx": 496, "rot": 1.7, "scl": 1.058}, {"lat": 13.881, "lng": 33.047, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Soudan", "source": "The Guardian", "ts": 1787785500, "idx": 257, "rot": 11.5, "scl": 0.975}, {"lat": 30.699, "lng": 34.25, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "AP", "ts": 1787894040, "idx": 18, "rot": 3.2, "scl": 0.991}, {"lat": 28.075, "lng": 51.362, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Moyen-Orient", "source": "BBC", "ts": 1787980440, "idx": 779, "rot": 0.3, "scl": 1.04}, {"lat": 30.402, "lng": 34.641, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "The Guardian", "ts": 1787630280, "idx": 540, "rot": -1.3, "scl": 0.999}, {"lat": 38.947, "lng": 33.846, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Turquie", "source": "DW", "ts": 1787760180, "idx": 301, "rot": -0.6, "scl": 1.105}, {"lat": 47.993, "lng": 31.441, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1788024840, "idx": 62, "rot": 5.6, "scl": 1.088}, {"lat": 42.26, "lng": -78.034, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "USA Est", "source": "AFP", "ts": 1787792760, "idx": 823, "rot": 12.4, "scl": 0.927}, {"lat": 35.092, "lng": 15.033, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Afrique Nord", "source": "Al Jazeera", "ts": 1788050880, "idx": 584, "rot": 1.7, "scl": 1.105}, {"lat": 53.746, "lng": -5.693, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Europe Ouest", "source": "AFP", "ts": 1787781660, "idx": 345, "rot": 9.5, "scl": 0.896}, {"lat": 41.246, "lng": -73.83, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "USA Est", "source": "Reuters", "ts": 1787862180, "idx": 106, "rot": -10.6, "scl": 0.975}, {"lat": 30.624, "lng": 114.945, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Chine Est", "source": "Bloomberg", "ts": 1787690340, "idx": 867, "rot": -12.0, "scl": 0.923}, {"lat": 4.015, "lng": 111.354, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Asie SE", "source": "The Guardian", "ts": 1787816940, "idx": 628, "rot": -12.0, "scl": 1.034}, {"lat": 30.497, "lng": 45.433, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Moyen-Orient", "source": "BBC", "ts": 1788085860, "idx": 389, "rot": 8.0, "scl": 1.093}, {"lat": -12.571, "lng": -54.111, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Amérique Sud", "source": "The Guardian", "ts": 1787958960, "idx": 150, "rot": -9.7, "scl": 1.046}, {"lat": 49.067, "lng": 9.262, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Europe Ouest", "source": "The Guardian", "ts": 1787722200, "idx": 911, "rot": 4.5, "scl": 0.897}, {"lat": 33.171, "lng": 34.729, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "Reuters", "ts": 1787756280, "idx": 672, "rot": 10.7, "scl": 1.112}, {"lat": -11.278, "lng": -45.433, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Amérique Sud", "source": "The Guardian", "ts": 1787816580, "idx": 433, "rot": -7.9, "scl": 1.108}, {"lat": 18.438, "lng": 85.46, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Inde", "source": "AFP", "ts": 1787690400, "idx": 194, "rot": -2.8, "scl": 0.987}, {"lat": 29.058, "lng": 16.962, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Afrique Nord", "source": "The Guardian", "ts": 1787643960, "idx": 955, "rot": 13.7, "scl": 1.076}, {"lat": 37.798, "lng": -114.744, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1787635260, "idx": 716, "rot": -9.5, "scl": 0.972}, {"lat": -33.501, "lng": 151.202, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Australie", "source": "Al Jazeera", "ts": 1787881500, "idx": 477, "rot": 0.4, "scl": 0.948}, {"lat": 30.654, "lng": 34.14, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "DW", "ts": 1787655600, "idx": 238, "rot": -8.5, "scl": 0.943}, {"lat": 49.514, "lng": 34.592, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Ukraine", "source": "The Guardian", "ts": 1787772300, "idx": 999, "rot": 6.2, "scl": 0.865}, {"lat": 38.12, "lng": -75.808, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "USA Est", "source": "Le Monde", "ts": 1787983740, "idx": 760, "rot": 1.5, "scl": 0.975}, {"lat": 26.622, "lng": 118.028, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Chine Est", "source": "Al Jazeera", "ts": 1787805120, "idx": 521, "rot": -13.5, "scl": 0.946}, {"lat": 63.023, "lng": 50.585, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Russie", "source": "France 24", "ts": 1787996040, "idx": 282, "rot": 3.5, "scl": 0.993}, {"lat": 16.97, "lng": 5.882, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Sahel", "source": "The Guardian", "ts": 1787924820, "idx": 43, "rot": -12.2, "scl": 1.116}, {"lat": 37.83, "lng": 135.041, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Japon", "source": "BBC", "ts": 1787953200, "idx": 804, "rot": 8.1, "scl": 1.113}, {"lat": 51.144, "lng": 34.278, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "The Guardian", "ts": 1787792460, "idx": 565, "rot": -11.1, "scl": 0.929}, {"lat": 36.594, "lng": 7.08, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Afrique Nord", "source": "Le Monde", "ts": 1787702040, "idx": 326, "rot": -12.9, "scl": 1.063}, {"lat": 18.08, "lng": 6.728, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Sahel", "source": "France 24", "ts": 1788123480, "idx": 87, "rot": -6.4, "scl": 0.894}, {"lat": 32.201, "lng": 33.922, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Gaza/Israël", "source": "AP", "ts": 1788032760, "idx": 848, "rot": -2.2, "scl": 1.097}, {"lat": 50.551, "lng": 36.114, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1787959560, "idx": 609, "rot": 8.9, "scl": 0.927}, {"lat": 54.749, "lng": -0.341, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "UK", "source": "Le Monde", "ts": 1787793300, "idx": 370, "rot": -9.8, "scl": 1.099}, {"lat": 30.664, "lng": 35.088, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1787886000, "idx": 131, "rot": 2.0, "scl": 1.042}, {"lat": 32.568, "lng": 37.498, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Gaza/Israël", "source": "AP", "ts": 1788164700, "idx": 892, "rot": -11.5, "scl": 0.875}, {"lat": 11.863, "lng": 30.532, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Soudan", "source": "The Guardian", "ts": 1787804940, "idx": 653, "rot": 5.3, "scl": 0.971}, {"lat": 34.797, "lng": 38.513, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Moyen-Orient", "source": "AP", "ts": 1787642100, "idx": 414, "rot": -12.0, "scl": 1.104}, {"lat": 11.928, "lng": 31.067, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Soudan", "source": "Bloomberg", "ts": 1787870820, "idx": 175, "rot": 3.8, "scl": 1.068}, {"lat": 30.627, "lng": 40.523, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Moyen-Orient", "source": "BBC", "ts": 1788114720, "idx": 936, "rot": -11.7, "scl": 1.083}, {"lat": -24.626, "lng": 27.083, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Afrique Sud", "source": "France 24", "ts": 1787814660, "idx": 697, "rot": -12.1, "scl": 1.084}, {"lat": 32.238, "lng": 34.867, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "France 24", "ts": 1788101340, "idx": 458, "rot": -1.3, "scl": 0.948}, {"lat": 53.585, "lng": 3.305, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Europe Ouest", "source": "AFP", "ts": 1787647380, "idx": 219, "rot": 1.5, "scl": 1.101}, {"lat": 45.612, "lng": 36.17, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Ukraine", "source": "The Guardian", "ts": 1787924700, "idx": 980, "rot": -6.5, "scl": 0.894}, {"lat": 51.53, "lng": -2.176, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "UK", "source": "Al Jazeera", "ts": 1788054780, "idx": 741, "rot": 0.8, "scl": 0.922}, {"lat": 4.635, "lng": 104.355, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Asie SE", "source": "Reuters", "ts": 1787759880, "idx": 502, "rot": -10.9, "scl": 0.902}, {"lat": 47.375, "lng": 0.436, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787949960, "idx": 263, "rot": -12.6, "scl": 0.912}, {"lat": 54.669, "lng": -4.415, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "UK", "source": "Bloomberg", "ts": 1787820000, "idx": 24, "rot": -5.3, "scl": 0.939}, {"lat": 44.96, "lng": -0.029, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Europe Ouest", "source": "AP", "ts": 1787614620, "idx": 785, "rot": 7.3, "scl": 0.935}, {"lat": 37.706, "lng": 127.673, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Corée", "source": "BBC", "ts": 1787845440, "idx": 546, "rot": 0.0, "scl": 0.906}, {"lat": 38.193, "lng": 126.356, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Corée", "source": "BBC", "ts": 1787918160, "idx": 307, "rot": -4.3, "scl": 0.865}, {"lat": -22.94, "lng": 32.621, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Afrique Sud", "source": "DW", "ts": 1787713920, "idx": 68, "rot": -7.0, "scl": 0.864}, {"lat": 22.203, "lng": 74.866, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Inde", "source": "Al Jazeera", "ts": 1787867520, "idx": 829, "rot": 6.5, "scl": 1.003}, {"lat": 29.886, "lng": 37.197, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "Bloomberg", "ts": 1787934300, "idx": 590, "rot": -8.7, "scl": 0.983}, {"lat": 20.456, "lng": 85.191, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Inde", "source": "The Guardian", "ts": 1787589900, "idx": 351, "rot": 12.2, "scl": 0.888}, {"lat": 12.913, "lng": -5.577, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Sahel", "source": "France 24", "ts": 1787984280, "idx": 112, "rot": 8.9, "scl": 0.972}, {"lat": 37.062, "lng": -122.275, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1788147720, "idx": 873, "rot": -0.1, "scl": 1.077}, {"lat": -31.576, "lng": 148.446, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "Australie", "source": "Bloomberg", "ts": 1788137040, "idx": 634, "rot": -3.0, "scl": 0.992}, {"lat": 42.107, "lng": -76.204, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "USA Est", "source": "Reuters", "ts": 1788116280, "idx": 395, "rot": 5.3, "scl": 1.115}, {"lat": 34.133, "lng": -121.526, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1787803860, "idx": 156, "rot": -4.4, "scl": 1.076}, {"lat": 52.989, "lng": 0.313, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "UK", "source": "DW", "ts": 1788087360, "idx": 917, "rot": 5.8, "scl": 1.025}, {"lat": 52.686, "lng": 13.605, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Europe Ouest", "source": "AP", "ts": 1787735700, "idx": 678, "rot": -2.7, "scl": 0.95}, {"lat": 50.746, "lng": 26.706, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "AFP", "ts": 1788153840, "idx": 439, "rot": -12.5, "scl": 0.894}, {"lat": 38.468, "lng": -81.73, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "USA Est", "source": "France 24", "ts": 1787605800, "idx": 200, "rot": -12.0, "scl": 1.053}, {"lat": 12.97, "lng": 25.505, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Soudan", "source": "BBC", "ts": 1787597340, "idx": 961, "rot": -6.8, "scl": 0.902}, {"lat": 45.287, "lng": 36.536, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "AFP", "ts": 1788100500, "idx": 722, "rot": -11.6, "scl": 1.079}, {"lat": 34.881, "lng": -120.747, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "USA Ouest", "source": "DW", "ts": 1787669520, "idx": 483, "rot": 10.4, "scl": 1.034}, {"lat": 31.94, "lng": 36.106, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Gaza/Israël", "source": "The Guardian", "ts": 1787925180, "idx": 244, "rot": -6.1, "scl": 0.923}, {"lat": 31.374, "lng": 40.134, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Moyen-Orient", "source": "France 24", "ts": 1787598660, "idx": 5, "rot": -5.8, "scl": 0.979}, {"lat": 27.569, "lng": 82.968, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Inde", "source": "France 24", "ts": 1787843160, "idx": 766, "rot": -9.6, "scl": 0.976}, {"lat": 46.405, "lng": 7.274, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Europe Ouest", "source": "AP", "ts": 1787697780, "idx": 527, "rot": -6.6, "scl": 1.11}, {"lat": 37.777, "lng": 140.327, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Japon", "source": "Al Jazeera", "ts": 1788069300, "idx": 288, "rot": 13.2, "scl": 1.002}, {"lat": 11.893, "lng": 30.091, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Soudan", "source": "Reuters", "ts": 1788145140, "idx": 49, "rot": -7.2, "scl": 1.111}, {"lat": 55.138, "lng": -5.095, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "UK", "source": "DW", "ts": 1787945280, "idx": 810, "rot": -5.3, "scl": 0.953}, {"lat": 47.573, "lng": 13.384, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Europe Ouest", "source": "Al Jazeera", "ts": 1787793960, "idx": 571, "rot": -14.0, "scl": 0.959}, {"lat": 45.77, "lng": 27.284, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Ukraine", "source": "BBC", "ts": 1788031920, "idx": 332, "rot": -0.7, "scl": 0.991}, {"lat": 26.529, "lng": 113.793, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "France 24", "ts": 1787874480, "idx": 93, "rot": -8.4, "scl": 0.991}, {"lat": 32.315, "lng": 36.039, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "Al Jazeera", "ts": 1787776860, "idx": 854, "rot": -13.9, "scl": 0.929}, {"lat": 30.294, "lng": 6.924, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Afrique Nord", "source": "DW", "ts": 1787825880, "idx": 615, "rot": -11.5, "scl": 0.964}, {"lat": 5.991, "lng": 116.896, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Asie SE", "source": "Bloomberg", "ts": 1787602560, "idx": 376, "rot": -12.8, "scl": 0.866}, {"lat": 43.451, "lng": 6.19, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Europe Ouest", "source": "DW", "ts": 1787947980, "idx": 137, "rot": -5.5, "scl": 0.921}, {"lat": 33.142, "lng": 115.078, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "Le Monde", "ts": 1787580300, "idx": 898, "rot": 2.4, "scl": 0.998}, {"lat": 40.911, "lng": -116.588, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "USA Ouest", "source": "The Guardian", "ts": 1787823120, "idx": 659, "rot": 7.0, "scl": 1.031}, {"lat": 50.207, "lng": 4.852, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Europe Ouest", "source": "France 24", "ts": 1788131400, "idx": 420, "rot": 6.0, "scl": 1.089}, {"lat": 43.323, "lng": 0.152, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Europe Ouest", "source": "AFP", "ts": 1787901000, "idx": 181, "rot": -3.1, "scl": 0.945}, {"lat": 48.155, "lng": 28.632, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "AFP", "ts": 1787683800, "idx": 942, "rot": 13.6, "scl": 0.899}, {"lat": 50.917, "lng": 35.607, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "Le Monde", "ts": 1787940300, "idx": 703, "rot": 6.3, "scl": 1.027}, {"lat": 51.86, "lng": -1.398, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Europe Ouest", "source": "DW", "ts": 1787969400, "idx": 464, "rot": -12.8, "scl": 1.077}, {"lat": -21.147, "lng": -46.03, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Amérique Sud", "source": "The Guardian", "ts": 1787764740, "idx": 225, "rot": 11.0, "scl": 1.023}, {"lat": 51.583, "lng": 28.285, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "Bloomberg", "ts": 1787760960, "idx": 986, "rot": 6.5, "scl": 1.071}, {"lat": 38.978, "lng": -77.832, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "USA Est", "source": "Le Monde", "ts": 1787810940, "idx": 747, "rot": -10.1, "scl": 0.996}, {"lat": 16.19, "lng": 0.248, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Sahel", "source": "AP", "ts": 1787582040, "idx": 508, "rot": 0.1, "scl": 1.077}, {"lat": 40.428, "lng": -78.07, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "USA Est", "source": "DW", "ts": 1788134160, "idx": 269, "rot": 8.5, "scl": 1.075}, {"lat": 42.741, "lng": -82.48, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "USA Est", "source": "Reuters", "ts": 1787888220, "idx": 30, "rot": 2.4, "scl": 1.092}, {"lat": 30.992, "lng": 33.07, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "BBC", "ts": 1787852940, "idx": 791, "rot": 5.1, "scl": 1.04}, {"lat": 48.253, "lng": 36.366, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Ukraine", "source": "Bloomberg", "ts": 1788087960, "idx": 552, "rot": -7.6, "scl": 0.868}, {"lat": 31.206, "lng": 35.28, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "The Guardian", "ts": 1787727600, "idx": 313, "rot": -10.3, "scl": 0.954}, {"lat": 5.232, "lng": 103.958, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Asie SE", "source": "AP", "ts": 1787944920, "idx": 74, "rot": -11.1, "scl": 1.077}, {"lat": 31.033, "lng": 35.813, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Gaza/Israël", "source": "AP", "ts": 1788022440, "idx": 835, "rot": 1.6, "scl": 1.023}, {"lat": 23.995, "lng": 77.011, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Inde", "source": "Al Jazeera", "ts": 1788118620, "idx": 596, "rot": 3.5, "scl": 1.037}, {"lat": 36.03, "lng": -119.036, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "USA Ouest", "source": "Le Monde", "ts": 1787742600, "idx": 357, "rot": -0.3, "scl": 0.861}, {"lat": 35.443, "lng": 118.617, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Chine Est", "source": "Reuters", "ts": 1787800860, "idx": 118, "rot": 8.3, "scl": 1.055}, {"lat": 15.851, "lng": 27.797, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Soudan", "source": "AP", "ts": 1787584020, "idx": 879, "rot": 0.1, "scl": 0.999}, {"lat": -32.946, "lng": 150.984, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Australie", "source": "Le Monde", "ts": 1787723160, "idx": 640, "rot": 4.5, "scl": 0.877}, {"lat": 51.2, "lng": 32.092, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Ukraine", "source": "DW", "ts": 1787891340, "idx": 401, "rot": 6.6, "scl": 0.926}, {"lat": 32.558, "lng": 36.792, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "Reuters", "ts": 1788104220, "idx": 162, "rot": -11.9, "scl": 0.929}, {"lat": -32.351, "lng": 152.109, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Australie", "source": "The Guardian", "ts": 1787704380, "idx": 923, "rot": 6.4, "scl": 0.913}, {"lat": 51.149, "lng": 36.333, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "DW", "ts": 1788027420, "idx": 684, "rot": 6.7, "scl": 1.114}, {"lat": 27.91, "lng": 36.872, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Moyen-Orient", "source": "AFP", "ts": 1788060600, "idx": 445, "rot": -0.2, "scl": 0.959}, {"lat": 50.876, "lng": 36.589, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Ukraine", "source": "The Guardian", "ts": 1787720040, "idx": 206, "rot": -0.6, "scl": 1.038}, {"lat": 52.673, "lng": 1.808, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "UK", "source": "BBC", "ts": 1787932080, "idx": 967, "rot": 7.5, "scl": 1.02}, {"lat": 17.446, "lng": 80.256, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Inde", "source": "DW", "ts": 1788016440, "idx": 728, "rot": 4.0, "scl": 0.88}, {"lat": 40.497, "lng": -75.882, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "USA Est", "source": "Le Monde", "ts": 1787881500, "idx": 489, "rot": -9.9, "scl": 0.926}, {"lat": 36.218, "lng": 129.321, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Corée", "source": "BBC", "ts": 1787844240, "idx": 250, "rot": 6.8, "scl": 0.939}, {"lat": 38.912, "lng": 31.615, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Turquie", "source": "DW", "ts": 1787942280, "idx": 11, "rot": 1.9, "scl": 0.863}, {"lat": 30.553, "lng": 32.265, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "Al Jazeera", "ts": 1787954220, "idx": 772, "rot": -12.3, "scl": 0.93}, {"lat": -29.172, "lng": 26.444, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Afrique Sud", "source": "Al Jazeera", "ts": 1787810040, "idx": 533, "rot": 4.8, "scl": 1.04}, {"lat": 45.067, "lng": 27.124, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Ukraine", "source": "Reuters", "ts": 1787687940, "idx": 294, "rot": 4.9, "scl": 0.936}, {"lat": 27.825, "lng": 16.87, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Afrique Nord", "source": "France 24", "ts": 1787612340, "idx": 55, "rot": 0.5, "scl": 0.981}, {"lat": 39.07, "lng": 31.826, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Turquie", "source": "AFP", "ts": 1787836800, "idx": 816, "rot": -0.9, "scl": 0.891}, {"lat": 48.382, "lng": 39.784, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Russie", "source": "Reuters", "ts": 1787650860, "idx": 577, "rot": 11.0, "scl": 0.912}, {"lat": 47.711, "lng": 51.239, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Russie", "source": "BBC", "ts": 1788168240, "idx": 338, "rot": 13.4, "scl": 1.103}, {"lat": 51.823, "lng": 37.628, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "The Guardian", "ts": 1788021240, "idx": 99, "rot": -13.5, "scl": 0.979}, {"lat": 37.487, "lng": -121.361, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1787592240, "idx": 860, "rot": 9.0, "scl": 1.112}, {"lat": 35.619, "lng": 51.448, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Moyen-Orient", "source": "The Guardian", "ts": 1787655660, "idx": 621, "rot": -1.4, "scl": 0.93}, {"lat": 16.874, "lng": 83.921, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Inde", "source": "BBC", "ts": 1787580300, "idx": 382, "rot": -8.1, "scl": 1.106}, {"lat": 37.976, "lng": 127.624, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Corée", "source": "AFP", "ts": 1787955840, "idx": 143, "rot": -8.1, "scl": 1.011}, {"lat": 45.807, "lng": 36.683, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Ukraine", "source": "Reuters", "ts": 1787615580, "idx": 904, "rot": -10.0, "scl": 0.996}, {"lat": 49.91, "lng": 53.137, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Russie", "source": "Le Monde", "ts": 1788036240, "idx": 665, "rot": 12.7, "scl": 0.894}, {"lat": 30.934, "lng": 47.886, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Moyen-Orient", "source": "The Guardian", "ts": 1787996400, "idx": 426, "rot": 9.0, "scl": 0.992}, {"lat": 44.27, "lng": 9.511, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787871900, "idx": 187, "rot": 10.8, "scl": 1.043}, {"lat": 43.155, "lng": -76.633, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "USA Est", "source": "Bloomberg", "ts": 1787687760, "idx": 948, "rot": -7.5, "scl": 1.093}, {"lat": 53.015, "lng": 32.392, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "France 24", "ts": 1788058500, "idx": 709, "rot": -0.4, "scl": 0.866}, {"lat": -14.815, "lng": -55.864, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Amérique Sud", "source": "BBC", "ts": 1787635380, "idx": 470, "rot": -13.9, "scl": 0.988}, {"lat": 55.122, "lng": 2.092, "theme": "sport", "color": "#ff8a1e", "title": "Transfert record confirmé", "zone": "UK", "source": "DW", "ts": 1788094620, "idx": 231, "rot": -1.4, "scl": 0.939}, {"lat": 36.659, "lng": 32.234, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Turquie", "source": "Al Jazeera", "ts": 1788033060, "idx": 992, "rot": -10.1, "scl": 0.949}, {"lat": 37.575, "lng": 40.758, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Moyen-Orient", "source": "DW", "ts": 1787884500, "idx": 753, "rot": -5.1, "scl": 1.078}, {"lat": 49.954, "lng": -5.202, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "UK", "source": "Le Monde", "ts": 1788070560, "idx": 514, "rot": -14.0, "scl": 1.055}, {"lat": 13.765, "lng": 27.675, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Soudan", "source": "Reuters", "ts": 1788046200, "idx": 275, "rot": 9.5, "scl": 0.891}, {"lat": 50.613, "lng": 58.41, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Russie", "source": "AP", "ts": 1787981040, "idx": 36, "rot": 11.9, "scl": 1.045}, {"lat": 31.476, "lng": 33.264, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1788079920, "idx": 797, "rot": 11.2, "scl": 0.935}, {"lat": 47.252, "lng": 3.687, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787642160, "idx": 558, "rot": -3.6, "scl": 0.962}, {"lat": 36.638, "lng": 126.486, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Corée", "source": "BBC", "ts": 1787891280, "idx": 319, "rot": 14.0, "scl": 1.013}, {"lat": 36.111, "lng": 38.62, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Moyen-Orient", "source": "Reuters", "ts": 1788078420, "idx": 80, "rot": -3.9, "scl": 0.971}, {"lat": 20.181, "lng": 84.783, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Inde", "source": "Reuters", "ts": 1788156840, "idx": 841, "rot": -6.3, "scl": 0.873}, {"lat": 50.171, "lng": 26.3, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "AP", "ts": 1787943960, "idx": 602, "rot": -11.2, "scl": 1.077}, {"lat": 38.697, "lng": -76.235, "theme": "sport", "color": "#ff8a1e", "title": "Compétition internationale annoncée", "zone": "USA Est", "source": "DW", "ts": 1787743440, "idx": 363, "rot": -6.0, "scl": 1.103}, {"lat": -28.853, "lng": 30.246, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Afrique Sud", "source": "Bloomberg", "ts": 1788134040, "idx": 124, "rot": -7.0, "scl": 0.929}, {"lat": 32.969, "lng": 32.237, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Gaza/Israël", "source": "Bloomberg", "ts": 1787618820, "idx": 885, "rot": 0.3, "scl": 0.909}, {"lat": 32.686, "lng": 34.27, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "AFP", "ts": 1787922420, "idx": 646, "rot": -3.5, "scl": 1.109}, {"lat": 51.767, "lng": 33.422, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "AFP", "ts": 1787617140, "idx": 407, "rot": 10.8, "scl": 1.071}, {"lat": 36.739, "lng": -118.423, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "USA Ouest", "source": "Al Jazeera", "ts": 1787603340, "idx": 168, "rot": 3.7, "scl": 1.097}, {"lat": 48.65, "lng": 37.981, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Ukraine", "source": "Le Monde", "ts": 1788112680, "idx": 929, "rot": 12.3, "scl": 1.003}, {"lat": 46.471, "lng": 30.487, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Ukraine", "source": "Reuters", "ts": 1787654460, "idx": 690, "rot": 6.1, "scl": 0.873}, {"lat": 49.831, "lng": 31.863, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "Le Monde", "ts": 1787827860, "idx": 451, "rot": 6.5, "scl": 0.977}, {"lat": 54.116, "lng": -5.233, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "UK", "source": "BBC", "ts": 1788055500, "idx": 212, "rot": 7.1, "scl": 1.028}, {"lat": 28.464, "lng": 7.24, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Afrique Nord", "source": "Bloomberg", "ts": 1788033180, "idx": 973, "rot": -6.0, "scl": 0.873}, {"lat": 41.547, "lng": 34.174, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Turquie", "source": "The Guardian", "ts": 1788155580, "idx": 734, "rot": 11.9, "scl": 0.893}, {"lat": 31.074, "lng": 33.472, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "France 24", "ts": 1787910300, "idx": 495, "rot": -0.8, "scl": 0.949}, {"lat": 12.374, "lng": 2.489, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Sahel", "source": "Reuters", "ts": 1787616900, "idx": 256, "rot": -5.7, "scl": 1.052}, {"lat": 31.446, "lng": 115.497, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Chine Est", "source": "BBC", "ts": 1787862360, "idx": 17, "rot": 13.3, "scl": 0.928}, {"lat": 44.843, "lng": 5.319, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Europe Ouest", "source": "BBC", "ts": 1787588580, "idx": 778, "rot": 4.4, "scl": 0.938}, {"lat": 46.065, "lng": 9.129, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Europe Ouest", "source": "BBC", "ts": 1788133980, "idx": 539, "rot": 1.6, "scl": 0.963}, {"lat": 38.961, "lng": 31.506, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Turquie", "source": "BBC", "ts": 1787913420, "idx": 300, "rot": -9.3, "scl": 0.902}, {"lat": 18.536, "lng": -2.106, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Sahel", "source": "DW", "ts": 1788076980, "idx": 61, "rot": -8.2, "scl": 1.096}, {"lat": 56.096, "lng": 46.957, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Russie", "source": "Reuters", "ts": 1787709720, "idx": 822, "rot": -0.1, "scl": 0.917}, {"lat": 28.582, "lng": 51.373, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Moyen-Orient", "source": "AP", "ts": 1788034320, "idx": 583, "rot": 11.4, "scl": 1.119}, {"lat": -10.397, "lng": -46.942, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Amérique Sud", "source": "AP", "ts": 1787621700, "idx": 344, "rot": -1.4, "scl": 0.896}, {"lat": -25.563, "lng": 32.678, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Afrique Sud", "source": "Bloomberg", "ts": 1787663700, "idx": 105, "rot": -8.6, "scl": 0.884}, {"lat": 35.633, "lng": -74.579, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "USA Est", "source": "The Guardian", "ts": 1787973360, "idx": 866, "rot": -4.4, "scl": 0.884}, {"lat": 34.053, "lng": 111.883, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Chine Est", "source": "Le Monde", "ts": 1788148380, "idx": 627, "rot": -7.3, "scl": 0.927}, {"lat": 49.119, "lng": 29.342, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Ukraine", "source": "AP", "ts": 1787974080, "idx": 388, "rot": 1.9, "scl": 1.091}, {"lat": 32.065, "lng": 15.885, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "Afrique Nord", "source": "Reuters", "ts": 1787773500, "idx": 149, "rot": 7.0, "scl": 0.967}, {"lat": 55.311, "lng": 43.837, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Russie", "source": "AFP", "ts": 1787962680, "idx": 910, "rot": -2.4, "scl": 0.996}, {"lat": 18.677, "lng": 0.517, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Sahel", "source": "The Guardian", "ts": 1787631360, "idx": 671, "rot": -3.4, "scl": 0.948}, {"lat": 50.986, "lng": 34.12, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Ukraine", "source": "Bloomberg", "ts": 1788099240, "idx": 432, "rot": -12.3, "scl": 0.932}, {"lat": 25.015, "lng": 83.173, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Inde", "source": "AFP", "ts": 1788061500, "idx": 193, "rot": 13.1, "scl": 0.893}, {"lat": 43.004, "lng": 3.223, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Europe Ouest", "source": "Reuters", "ts": 1787732940, "idx": 954, "rot": 0.1, "scl": 1.024}, {"lat": 69.298, "lng": -38.293, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Groenland", "source": "DW", "ts": 1787665920, "idx": 715, "rot": 10.2, "scl": 0.916}, {"lat": 36.95, "lng": -80.918, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "USA Est", "source": "The Guardian", "ts": 1788110640, "idx": 476, "rot": -6.4, "scl": 0.925}, {"lat": 52.19, "lng": -3.611, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "UK", "source": "France 24", "ts": 1788087060, "idx": 237, "rot": -2.8, "scl": 0.976}, {"lat": 46.763, "lng": 3.909, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Europe Ouest", "source": "The Guardian", "ts": 1787643960, "idx": 998, "rot": 12.7, "scl": 1.081}, {"lat": 37.257, "lng": 128.369, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Corée", "source": "France 24", "ts": 1788049560, "idx": 759, "rot": 10.4, "scl": 0.866}, {"lat": 35.364, "lng": -73.019, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "USA Est", "source": "Al Jazeera", "ts": 1787760180, "idx": 520, "rot": -13.1, "scl": 1.044}, {"lat": 50.003, "lng": 31.031, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1787629080, "idx": 281, "rot": 11.1, "scl": 0.983}, {"lat": 52.146, "lng": 26.905, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Ukraine", "source": "France 24", "ts": 1788088440, "idx": 42, "rot": 2.4, "scl": 0.86}, {"lat": 37.749, "lng": -71.501, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "USA Est", "source": "AP", "ts": 1787952420, "idx": 803, "rot": -3.0, "scl": 1.101}, {"lat": 50.849, "lng": 1.139, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "UK", "source": "Le Monde", "ts": 1787608260, "idx": 564, "rot": 9.1, "scl": 1.082}, {"lat": 38.372, "lng": 31.678, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Turquie", "source": "France 24", "ts": 1787946060, "idx": 325, "rot": 13.2, "scl": 0.925}, {"lat": 17.326, "lng": 28.939, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Soudan", "source": "AP", "ts": 1787636340, "idx": 86, "rot": -10.9, "scl": 0.9}, {"lat": -34.276, "lng": 149.38, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Australie", "source": "France 24", "ts": 1787943120, "idx": 847, "rot": 0.6, "scl": 1.037}, {"lat": -19.696, "lng": -47.91, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Amérique Sud", "source": "DW", "ts": 1788070440, "idx": 608, "rot": 12.4, "scl": 1.048}, {"lat": 20.442, "lng": 79.156, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Inde", "source": "DW", "ts": 1787642400, "idx": 369, "rot": 4.1, "scl": 1.059}, {"lat": 33.385, "lng": 37.325, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Gaza/Israël", "source": "France 24", "ts": 1788062220, "idx": 130, "rot": -1.2, "scl": 1.003}, {"lat": 36.772, "lng": 31.698, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Turquie", "source": "France 24", "ts": 1787743500, "idx": 891, "rot": -12.9, "scl": 1.063}, {"lat": 35.352, "lng": -79.7, "theme": "sport", "color": "#ff8a1e", "title": "La sélection nationale se qualifie", "zone": "USA Est", "source": "Bloomberg", "ts": 1787645640, "idx": 652, "rot": -7.5, "scl": 1.099}, {"lat": -18.683, "lng": -47.475, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Amérique Sud", "source": "BBC", "ts": 1787778180, "idx": 413, "rot": 4.1, "scl": 0.939}, {"lat": 53.648, "lng": -5.08, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Europe Ouest", "source": "Al Jazeera", "ts": 1787896320, "idx": 174, "rot": -10.4, "scl": 0.925}, {"lat": 30.206, "lng": 35.79, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "DW", "ts": 1788013620, "idx": 935, "rot": 3.8, "scl": 1.042}, {"lat": 34.191, "lng": 48.652, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Moyen-Orient", "source": "The Guardian", "ts": 1787671020, "idx": 696, "rot": -10.9, "scl": 0.878}, {"lat": 31.079, "lng": 37.687, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "BBC", "ts": 1788157560, "idx": 457, "rot": 0.7, "scl": 1.012}, {"lat": 31.007, "lng": 32.032, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Gaza/Israël", "source": "The Guardian", "ts": 1787966040, "idx": 218, "rot": -3.1, "scl": 0.918}, {"lat": 12.914, "lng": -5.229, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Sahel", "source": "Al Jazeera", "ts": 1787848200, "idx": 979, "rot": 2.8, "scl": 0.863}, {"lat": 47.58, "lng": 2.167, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Europe Ouest", "source": "Al Jazeera", "ts": 1788081900, "idx": 740, "rot": -5.6, "scl": 0.98}, {"lat": 34.161, "lng": 135.709, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Japon", "source": "France 24", "ts": 1788027720, "idx": 501, "rot": 12.9, "scl": 1.028}, {"lat": 36.684, "lng": -81.701, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "USA Est", "source": "BBC", "ts": 1787823360, "idx": 262, "rot": 10.7, "scl": 0.984}, {"lat": 36.341, "lng": 5.935, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Afrique Nord", "source": "The Guardian", "ts": 1788116700, "idx": 23, "rot": -7.4, "scl": 0.924}, {"lat": 52.652, "lng": 28.451, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Ukraine", "source": "Bloomberg", "ts": 1787950080, "idx": 784, "rot": 12.9, "scl": 1.043}, {"lat": 32.13, "lng": 123.682, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Chine Est", "source": "AP", "ts": 1787933100, "idx": 545, "rot": -5.4, "scl": 0.866}, {"lat": 47.562, "lng": 0.082, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Europe Ouest", "source": "France 24", "ts": 1787917080, "idx": 306, "rot": -0.0, "scl": 1.035}, {"lat": 58.583, "lng": 58.597, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Russie", "source": "Bloomberg", "ts": 1788092820, "idx": 67, "rot": -2.2, "scl": 0.927}, {"lat": 41.191, "lng": 2.16, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Europe Ouest", "source": "AFP", "ts": 1788073200, "idx": 828, "rot": 4.7, "scl": 1.101}, {"lat": 57.074, "lng": 51.601, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Russie", "source": "Bloomberg", "ts": 1787653320, "idx": 589, "rot": -7.6, "scl": 0.869}, {"lat": 47.03, "lng": -1.116, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Europe Ouest", "source": "AP", "ts": 1787628360, "idx": 350, "rot": -4.5, "scl": 0.969}, {"lat": 53.936, "lng": 49.424, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Russie", "source": "AFP", "ts": 1788175440, "idx": 111, "rot": 5.1, "scl": 0.912}, {"lat": 63.042, "lng": 43.514, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Russie", "source": "BBC", "ts": 1787627520, "idx": 872, "rot": 8.3, "scl": 1.052}, {"lat": 17.14, "lng": 32.71, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Soudan", "source": "Bloomberg", "ts": 1787977500, "idx": 633, "rot": 0.1, "scl": 0.913}, {"lat": 42.233, "lng": -0.952, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Europe Ouest", "source": "Reuters", "ts": 1787787360, "idx": 394, "rot": 13.2, "scl": 0.941}, {"lat": 26.534, "lng": 118.644, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Chine Est", "source": "AP", "ts": 1787727960, "idx": 155, "rot": 9.0, "scl": 0.92}, {"lat": -27.981, "lng": 25.089, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Afrique Sud", "source": "Le Monde", "ts": 1787886660, "idx": 916, "rot": -7.8, "scl": 1.058}, {"lat": 18.642, "lng": 72.172, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Inde", "source": "The Guardian", "ts": 1787740320, "idx": 677, "rot": -5.7, "scl": 1.108}, {"lat": 44.977, "lng": 32.647, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Ukraine", "source": "AFP", "ts": 1787968200, "idx": 438, "rot": -0.1, "scl": 0.909}, {"lat": 36.481, "lng": 136.315, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Japon", "source": "The Guardian", "ts": 1787714640, "idx": 199, "rot": -7.7, "scl": 0.968}, {"lat": 34.031, "lng": 49.289, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Moyen-Orient", "source": "DW", "ts": 1788084540, "idx": 960, "rot": 4.6, "scl": 1.107}, {"lat": 2.783, "lng": 106.318, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Asie SE", "source": "Al Jazeera", "ts": 1788070620, "idx": 721, "rot": -9.9, "scl": 0.962}, {"lat": 11.13, "lng": 28.932, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Soudan", "source": "DW", "ts": 1787948040, "idx": 482, "rot": -8.0, "scl": 1.113}, {"lat": 31.901, "lng": 37.5, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "Bloomberg", "ts": 1787582460, "idx": 243, "rot": -10.0, "scl": 0.873}, {"lat": 36.611, "lng": -76.852, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "USA Est", "source": "BBC", "ts": 1787762100, "idx": 4, "rot": -12.3, "scl": 0.962}, {"lat": 10.935, "lng": -2.671, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Sahel", "source": "AP", "ts": 1787674200, "idx": 765, "rot": 11.1, "scl": 1.09}, {"lat": 12.531, "lng": 28.841, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "Soudan", "source": "AP", "ts": 1787773680, "idx": 526, "rot": 6.5, "scl": 1.119}, {"lat": 39.543, "lng": 37.276, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Turquie", "source": "Bloomberg", "ts": 1788172560, "idx": 287, "rot": 12.1, "scl": 0.946}, {"lat": 53.923, "lng": -3.695, "theme": "sport", "color": "#ff8a1e", "title": "La sélection nationale se qualifie", "zone": "UK", "source": "AFP", "ts": 1787636820, "idx": 48, "rot": -8.8, "scl": 1.103}, {"lat": 35.046, "lng": 139.853, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Japon", "source": "BBC", "ts": 1788024960, "idx": 809, "rot": 6.9, "scl": 0.868}, {"lat": 27.012, "lng": 78.302, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Inde", "source": "Le Monde", "ts": 1788107160, "idx": 570, "rot": 4.6, "scl": 0.958}, {"lat": 34.809, "lng": 37.103, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Moyen-Orient", "source": "The Guardian", "ts": 1788172260, "idx": 331, "rot": -3.5, "scl": 0.946}, {"lat": 29.948, "lng": 38.871, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Moyen-Orient", "source": "BBC", "ts": 1787659620, "idx": 92, "rot": -9.3, "scl": 0.861}, {"lat": 30.695, "lng": 37.194, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1787832960, "idx": 853, "rot": -6.2, "scl": 0.951}, {"lat": 39.002, "lng": -73.0, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "USA Est", "source": "Reuters", "ts": 1788113880, "idx": 614, "rot": 12.8, "scl": 0.892}, {"lat": 48.805, "lng": 37.033, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Ukraine", "source": "France 24", "ts": 1788029940, "idx": 375, "rot": 13.0, "scl": 0.914}, {"lat": 53.881, "lng": -2.79, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "UK", "source": "AP", "ts": 1787724300, "idx": 136, "rot": -4.0, "scl": 1.074}, {"lat": 44.147, "lng": -3.02, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "Europe Ouest", "source": "Reuters", "ts": 1788044880, "idx": 897, "rot": 9.0, "scl": 0.972}, {"lat": 3.797, "lng": 112.611, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Asie SE", "source": "Bloomberg", "ts": 1787791860, "idx": 658, "rot": -12.6, "scl": 0.983}, {"lat": 60.238, "lng": 55.105, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Russie", "source": "AP", "ts": 1788109080, "idx": 419, "rot": -3.6, "scl": 1.099}, {"lat": 51.817, "lng": 11.088, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Europe Ouest", "source": "Reuters", "ts": 1787685600, "idx": 180, "rot": -8.6, "scl": 0.955}, {"lat": 38.03, "lng": 37.363, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Moyen-Orient", "source": "Bloomberg", "ts": 1788068280, "idx": 941, "rot": 11.1, "scl": 0.868}, {"lat": 30.356, "lng": 11.683, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Afrique Nord", "source": "Bloomberg", "ts": 1787751960, "idx": 702, "rot": -2.5, "scl": 1.071}, {"lat": -17.154, "lng": -59.487, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Amérique Sud", "source": "DW", "ts": 1788153060, "idx": 463, "rot": 7.5, "scl": 0.871}, {"lat": 47.194, "lng": 31.258, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Ukraine", "source": "France 24", "ts": 1787887320, "idx": 224, "rot": -13.0, "scl": 0.876}, {"lat": 42.22, "lng": -81.133, "theme": "sport", "color": "#ff8a1e", "title": "Victoire décisive en championnat", "zone": "USA Est", "source": "BBC", "ts": 1788135780, "idx": 985, "rot": 11.8, "scl": 0.927}, {"lat": 30.524, "lng": 43.213, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Moyen-Orient", "source": "Bloomberg", "ts": 1787624520, "idx": 746, "rot": 6.9, "scl": 1.094}, {"lat": 33.951, "lng": 121.179, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Chine Est", "source": "AP", "ts": 1787761380, "idx": 507, "rot": -4.5, "scl": 0.931}, {"lat": 38.464, "lng": -77.483, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "USA Est", "source": "Bloomberg", "ts": 1787876940, "idx": 268, "rot": 12.8, "scl": 1.02}, {"lat": -11.874, "lng": -57.081, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Amérique Sud", "source": "AFP", "ts": 1787970480, "idx": 29, "rot": -6.7, "scl": 1.046}, {"lat": 36.501, "lng": 34.497, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Turquie", "source": "DW", "ts": 1787849880, "idx": 790, "rot": -5.1, "scl": 0.932}, {"lat": 45.737, "lng": 31.217, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Ukraine", "source": "France 24", "ts": 1788181500, "idx": 551, "rot": -13.9, "scl": 1.056}, {"lat": -27.8, "lng": 25.033, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "Afrique Sud", "source": "Al Jazeera", "ts": 1788106980, "idx": 312, "rot": 11.7, "scl": 1.025}, {"lat": 33.934, "lng": 117.117, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Chine Est", "source": "Al Jazeera", "ts": 1787752440, "idx": 73, "rot": 12.4, "scl": 0.866}, {"lat": 51.985, "lng": 2.112, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "UK", "source": "The Guardian", "ts": 1787820480, "idx": 834, "rot": -7.5, "scl": 0.984}, {"lat": 35.642, "lng": 117.947, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Chine Est", "source": "BBC", "ts": 1787823600, "idx": 595, "rot": 12.8, "scl": 1.108}, {"lat": -34.005, "lng": 153.609, "theme": "sport", "color": "#ff8a1e", "title": "La sélection nationale se qualifie", "zone": "Australie", "source": "AP", "ts": 1787774220, "idx": 356, "rot": -3.2, "scl": 0.925}, {"lat": 47.913, "lng": -4.391, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Europe Ouest", "source": "DW", "ts": 1787760000, "idx": 117, "rot": -2.0, "scl": 0.988}, {"lat": 31.717, "lng": 34.366, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "AP", "ts": 1788074760, "idx": 878, "rot": 12.0, "scl": 0.908}, {"lat": 22.472, "lng": 84.261, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Inde", "source": "France 24", "ts": 1788013560, "idx": 639, "rot": 8.5, "scl": 1.052}, {"lat": 29.585, "lng": 33.801, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "The Guardian", "ts": 1787927220, "idx": 400, "rot": 9.0, "scl": 1.061}, {"lat": 28.3, "lng": 115.462, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Chine Est", "source": "AP", "ts": 1787855100, "idx": 161, "rot": 3.0, "scl": 0.945}, {"lat": 21.394, "lng": 81.483, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Inde", "source": "The Guardian", "ts": 1787748360, "idx": 922, "rot": -5.1, "scl": 0.954}, {"lat": -1.965, "lng": 102.775, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Asie SE", "source": "France 24", "ts": 1787682720, "idx": 683, "rot": 7.9, "scl": 0.881}, {"lat": -24.574, "lng": 26.966, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Afrique Sud", "source": "BBC", "ts": 1787641980, "idx": 444, "rot": -8.5, "scl": 1.056}, {"lat": -33.543, "lng": 150.484, "theme": "sport", "color": "#ff8a1e", "title": "Transfert record confirmé", "zone": "Australie", "source": "Reuters", "ts": 1787967180, "idx": 205, "rot": -7.1, "scl": 0.877}, {"lat": -18.722, "lng": -46.672, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Amérique Sud", "source": "Al Jazeera", "ts": 1787617020, "idx": 966, "rot": -13.1, "scl": 1.004}, {"lat": 39.9, "lng": 31.686, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Turquie", "source": "AFP", "ts": 1787894340, "idx": 727, "rot": -4.9, "scl": 1.115}, {"lat": 37.515, "lng": -71.348, "theme": "societe", "color": "#c74dff", "title": "Festival culturel majeur ouvre", "zone": "USA Est", "source": "AFP", "ts": 1788036300, "idx": 488, "rot": 10.7, "scl": 1.117}, {"lat": -34.393, "lng": 152.77, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Australie", "source": "The Guardian", "ts": 1788047100, "idx": 249, "rot": -6.6, "scl": 0.882}, {"lat": 32.557, "lng": 36.839, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "Le Monde", "ts": 1787672280, "idx": 10, "rot": -11.3, "scl": 0.99}, {"lat": 0.63, "lng": 109.196, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Asie SE", "source": "Al Jazeera", "ts": 1787672460, "idx": 771, "rot": 5.9, "scl": 0.976}, {"lat": -3.244, "lng": 104.866, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Asie SE", "source": "AFP", "ts": 1788123180, "idx": 532, "rot": -7.4, "scl": 0.968}, {"lat": 33.618, "lng": 39.845, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Moyen-Orient", "source": "Reuters", "ts": 1787702220, "idx": 293, "rot": 3.4, "scl": 1.035}, {"lat": 53.825, "lng": -2.37, "theme": "sport", "color": "#ff8a1e", "title": "Nouveau record battu", "zone": "Europe Ouest", "source": "AFP", "ts": 1787756220, "idx": 54, "rot": 6.9, "scl": 1.08}, {"lat": 46.872, "lng": 32.736, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "DW", "ts": 1787610060, "idx": 815, "rot": 4.6, "scl": 0.892}, {"lat": 50.068, "lng": -2.921, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Europe Ouest", "source": "Bloomberg", "ts": 1787684460, "idx": 576, "rot": 9.5, "scl": 0.936}, {"lat": 31.168, "lng": 43.909, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "Moyen-Orient", "source": "Le Monde", "ts": 1788005940, "idx": 337, "rot": 1.9, "scl": 0.957}, {"lat": -24.784, "lng": 29.029, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Afrique Sud", "source": "France 24", "ts": 1787999760, "idx": 98, "rot": 6.7, "scl": 0.912}, {"lat": 51.841, "lng": 46.507, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Russie", "source": "Bloomberg", "ts": 1788107040, "idx": 859, "rot": -7.1, "scl": 0.924}, {"lat": 48.123, "lng": 36.975, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Ukraine", "source": "AP", "ts": 1788044280, "idx": 620, "rot": -9.7, "scl": 1.09}, {"lat": 24.64, "lng": 77.985, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Inde", "source": "BBC", "ts": 1787632560, "idx": 381, "rot": 2.2, "scl": 0.945}, {"lat": 50.36, "lng": 31.84, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Ukraine", "source": "Reuters", "ts": 1787893020, "idx": 142, "rot": -2.9, "scl": 1.118}, {"lat": 0.483, "lng": 115.583, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Asie SE", "source": "AFP", "ts": 1788162480, "idx": 903, "rot": 0.2, "scl": 0.92}, {"lat": 2.7, "lng": 108.887, "theme": "societe", "color": "#c74dff", "title": "Mouvement social dans les transports", "zone": "Asie SE", "source": "AFP", "ts": 1787739960, "idx": 664, "rot": 8.6, "scl": 1.03}, {"lat": 34.975, "lng": -79.103, "theme": "sport", "color": "#ff8a1e", "title": "La sélection nationale se qualifie", "zone": "USA Est", "source": "AFP", "ts": 1787732400, "idx": 425, "rot": 13.7, "scl": 0.887}, {"lat": -15.746, "lng": -50.925, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Amérique Sud", "source": "Reuters", "ts": 1787630100, "idx": 186, "rot": -0.7, "scl": 1.073}, {"lat": 39.916, "lng": -75.106, "theme": "societe", "color": "#c74dff", "title": "Réforme de l’éducation débattue", "zone": "USA Est", "source": "BBC", "ts": 1788156240, "idx": 947, "rot": 9.5, "scl": 1.098}, {"lat": 37.817, "lng": -124.149, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "USA Ouest", "source": "Reuters", "ts": 1788021960, "idx": 708, "rot": -12.9, "scl": 0.936}, {"lat": 37.582, "lng": 135.056, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Japon", "source": "The Guardian", "ts": 1787855340, "idx": 469, "rot": -10.7, "scl": 0.909}, {"lat": 37.425, "lng": -81.757, "theme": "sport", "color": "#ff8a1e", "title": "Transfert record confirmé", "zone": "USA Est", "source": "The Guardian", "ts": 1787975580, "idx": 230, "rot": 13.2, "scl": 1.012}, {"lat": 39.12, "lng": -116.594, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "USA Ouest", "source": "BBC", "ts": 1787659740, "idx": 991, "rot": 12.0, "scl": 0.957}, {"lat": 11.722, "lng": -2.799, "theme": "climat", "color": "#ffc400", "title": "Alerte pollution dans la région", "zone": "Sahel", "source": "Bloomberg", "ts": 1787714460, "idx": 752, "rot": 10.3, "scl": 0.977}, {"lat": 26.922, "lng": 113.244, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Chine Est", "source": "Bloomberg", "ts": 1787680080, "idx": 513, "rot": -6.7, "scl": 1.062}, {"lat": 27.027, "lng": 75.952, "theme": "politique", "color": "#2e7dff", "title": "Élections anticipées annoncées", "zone": "Inde", "source": "France 24", "ts": 1787620500, "idx": 274, "rot": 12.5, "scl": 0.888}, {"lat": 48.205, "lng": 101.132, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "Mongolie", "source": "AP", "ts": 1787884500, "idx": 35, "rot": 2.7, "scl": 1.021}, {"lat": 60.294, "lng": 41.359, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "Russie", "source": "Al Jazeera", "ts": 1788107640, "idx": 796, "rot": -7.9, "scl": 0.956}, {"lat": 32.546, "lng": 32.113, "theme": "conflit", "color": "#ff1e3c", "title": "Frappes signalées près de la ligne de front", "zone": "Gaza/Israël", "source": "Reuters", "ts": 1787964300, "idx": 557, "rot": -10.0, "scl": 0.913}, {"lat": 31.225, "lng": 36.171, "theme": "conflit", "color": "#ff1e3c", "title": "Sommet de crise convoqué en urgence", "zone": "Gaza/Israël", "source": "France 24", "ts": 1787755740, "idx": 318, "rot": -6.9, "scl": 1.016}, {"lat": 32.953, "lng": -122.294, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "USA Ouest", "source": "Le Monde", "ts": 1787848800, "idx": 79, "rot": 4.2, "scl": 0.913}, {"lat": 49.75, "lng": 35.713, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Ukraine", "source": "Al Jazeera", "ts": 1788027780, "idx": 840, "rot": -13.7, "scl": 0.945}, {"lat": 53.258, "lng": -1.786, "theme": "societe", "color": "#c74dff", "title": "Grande manifestation dans la capitale", "zone": "UK", "source": "AP", "ts": 1787783340, "idx": 601, "rot": 5.0, "scl": 0.908}, {"lat": 46.187, "lng": 32.332, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Ukraine", "source": "France 24", "ts": 1787768760, "idx": 362, "rot": -5.3, "scl": 0.913}, {"lat": 14.257, "lng": 33.472, "theme": "conflit", "color": "#ff1e3c", "title": "Nouvelle offensive rapportée dans la région", "zone": "Soudan", "source": "Al Jazeera", "ts": 1788053040, "idx": 123, "rot": 8.3, "scl": 1.002}, {"lat": 35.442, "lng": -75.401, "theme": "sport", "color": "#ff8a1e", "title": "Transfert record confirmé", "zone": "USA Est", "source": "Al Jazeera", "ts": 1787683380, "idx": 884, "rot": -12.2, "scl": 0.886}, {"lat": 33.143, "lng": 9.41, "theme": "politique", "color": "#2e7dff", "title": "Le parlement vote une réforme contestée", "zone": "Afrique Nord", "source": "Bloomberg", "ts": 1787885220, "idx": 645, "rot": -2.9, "scl": 1.003}, {"lat": 52.933, "lng": 11.187, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Europe Ouest", "source": "France 24", "ts": 1787873400, "idx": 406, "rot": 3.9, "scl": 0.884}, {"lat": 71.22, "lng": -41.075, "theme": "climat", "color": "#ffc400", "title": "Nouveau plan de transition énergétique", "zone": "Groenland", "source": "The Guardian", "ts": 1787842680, "idx": 167, "rot": -9.4, "scl": 1.041}, {"lat": 29.407, "lng": 37.353, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "AFP", "ts": 1787826660, "idx": 928, "rot": -2.5, "scl": 0.934}, {"lat": 54.624, "lng": 6.177, "theme": "economie", "color": "#00d97e", "title": "Le chômage recule ce trimestre", "zone": "Europe Ouest", "source": "France 24", "ts": 1788029040, "idx": 689, "rot": -5.4, "scl": 1.108}, {"lat": 39.275, "lng": -115.979, "theme": "economie", "color": "#00d97e", "title": "Les marchés réagissent à l’annonce", "zone": "USA Ouest", "source": "AP", "ts": 1787853660, "idx": 450, "rot": -5.3, "scl": 1.007}, {"lat": 32.888, "lng": 35.087, "theme": "conflit", "color": "#ff1e3c", "title": "Évacuations de civils en cours", "zone": "Gaza/Israël", "source": "BBC", "ts": 1787718060, "idx": 211, "rot": -4.0, "scl": 0.968}, {"lat": 22.147, "lng": 81.998, "theme": "economie", "color": "#00d97e", "title": "Accord commercial signé", "zone": "Inde", "source": "DW", "ts": 1788154080, "idx": 972, "rot": 10.2, "scl": 1.119}, {"lat": 30.743, "lng": 35.041, "theme": "conflit", "color": "#ff1e3c", "title": "Négociations de cessez-le-feu au point mort", "zone": "Gaza/Israël", "source": "Bloomberg", "ts": 1788036420, "idx": 733, "rot": -3.8, "scl": 0.911}, {"lat": 15.935, "lng": -5.272, "theme": "climat", "color": "#ffc400", "title": "Inondations après des pluies intenses", "zone": "Sahel", "source": "Le Monde", "ts": 1787810940, "idx": 494, "rot": 6.4, "scl": 0.913}, {"lat": 34.264, "lng": 139.016, "theme": "climat", "color": "#ffc400", "title": "Sécheresse persistante signalée", "zone": "Japon", "source": "Al Jazeera", "ts": 1788046500, "idx": 255, "rot": -13.8, "scl": 1.094}, {"lat": 30.003, "lng": 122.416, "theme": "climat", "color": "#ffc400", "title": "Vague de chaleur record attendue", "zone": "Chine Est", "source": "Le Monde", "ts": 1787935680, "idx": 16, "rot": -2.1, "scl": 1.073}, {"lat": 13.801, "lng": 1.864, "theme": "politique", "color": "#2e7dff", "title": "Remaniement gouvernemental surprise", "zone": "Sahel", "source": "France 24", "ts": 1787601060, "idx": 777, "rot": -2.6, "scl": 1.09}, {"lat": 34.703, "lng": -124.349, "theme": "economie", "color": "#00d97e", "title": "La banque centrale ajuste ses taux", "zone": "USA Ouest", "source": "France 24", "ts": 1787893920, "idx": 538, "rot": -1.1, "scl": 0.902}, {"lat": 33.519, "lng": 35.005, "theme": "politique", "color": "#2e7dff", "title": "Nouveau traité en discussion", "zone": "Gaza/Israël", "source": "Reuters", "ts": 1787602860, "idx": 299, "rot": -13.6, "scl": 1.003}, {"lat": 36.122, "lng": -79.26, "theme": "societe", "color": "#c74dff", "title": "Nouveau record d’affluence culturelle", "zone": "USA Est", "source": "AFP", "ts": 1787626740, "idx": 60, "rot": 3.9, "scl": 1.097}, {"lat": 49.993, "lng": 0.434, "theme": "politique", "color": "#2e7dff", "title": "Sommet diplomatique régional", "zone": "UK", "source": "The Guardian", "ts": 1788122220, "idx": 821, "rot": -11.5, "scl": 1.022}, {"lat": 18.912, "lng": 85.762, "theme": "economie", "color": "#00d97e", "title": "Nouvelle usine annoncée dans la zone", "zone": "Inde", "source": "Reuters", "ts": 1787952000, "idx": 582, "rot": -3.6, "scl": 0.991}]};
-  var LABELS=DATA.labels, THEMES=DATA.themes;
+  var THEMES={conflit:'#ff1e3c',politique:'#2e7dff',economie:'#00d97e',climat:'#ffc400',societe:'#c74dff',sport:'#ff8a1e'};
+  var LABELS={conflit:'Guerre',politique:'Politique',economie:'Économie',climat:'Climat',societe:'Société',sport:'Sport'};
   var ORDER=['conflit','politique','economie','climat','societe','sport'];
-  var REF_TS=1756645200;
-  var $=function(id){ return document.getElementById(id); };
-  function showErr(m){ var e=$('err'); e.style.display='block'; e.textContent=m; }
+  var GNEWS_CATS={conflit:'nation',politique:'nation',economie:'business',climat:'science',societe:'general',sport:'sports'};
+  // Pays avec coordonnées pour placer les punaises
+  var COUNTRIES=[
+    {cc:'us',lat:39.8,lng:-98.6,r:8},{cc:'gb',lat:52.4,lng:-1.5,r:2.5},{cc:'fr',lat:46.6,lng:2.3,r:3},
+    {cc:'de',lat:51.2,lng:10.4,r:2.8},{cc:'it',lat:42.5,lng:12.5,r:2.5},{cc:'es',lat:40.4,lng:-3.7,r:3},
+    {cc:'ru',lat:56,lng:50,r:12},{cc:'ua',lat:49,lng:32,r:4},{cc:'cn',lat:35,lng:105,r:9},
+    {cc:'jp',lat:36,lng:138,r:3},{cc:'in',lat:22,lng:78,r:7},{cc:'br',lat:-14,lng:-52,r:9},
+    {cc:'au',lat:-25,lng:134,r:7},{cc:'ca',lat:56,lng:-96,r:9},{cc:'mx',lat:23.6,lng:-102,r:5},
+    {cc:'za',lat:-29,lng:25,r:4},{cc:'ng',lat:9.1,lng:7.5,r:3},{cc:'eg',lat:27,lng:30,r:3},
+    {cc:'il',lat:31.5,lng:34.8,r:1},{cc:'sa',lat:24,lng:45,r:4},{cc:'ae',lat:24,lng:54,r:1.5},
+    {cc:'tr',lat:39,lng:35,r:4},{cc:'pk',lat:30,lng:70,r:4},{cc:'kr',lat:36,lng:128,r:1.5},
+    {cc:'id',lat:-2,lng:118,r:6},{cc:'ar',lat:-34,lng:-64,r:6},{cc:'co',lat:4.6,lng:-74,r:3},
+    {cc:'pl',lat:52,lng:19.5,r:2.5},{cc:'nl',lat:52.3,lng:5,r:1},{cc:'se',lat:62,lng:15,r:4},
+    {cc:'no',lat:62,lng:10,r:4},{cc:'ch',lat:47,lng:8.2,r:1},{cc:'at',lat:47.7,lng:14,r:1.5},
+    {cc:'gr',lat:39,lng:22,r:2},{cc:'pt',lat:39.4,lng:-8.2,r:1.5},{cc:'ie',lat:53.4,lng:-8,r:1.5},
+    {cc:'ph',lat:12.9,lng:121.8,r:3},{cc:'th',lat:15.9,lng:101,r:3},{cc:'my',lat:4.2,lng:109,r:3},
+    {cc:'ke',lat:-0.2,lng:37.9,r:3},{cc:'gh',lat:7.9,lng:-1.0,r:2}
+  ];
+  var $=function(id){return document.getElementById(id)};
 
-  function blockedScreen(reason){
-    var s=$('splash');
-    if(!s){ s=document.createElement('div'); s.className='splash'; s.id='splash'; document.body.appendChild(s); }
+  function showErr(m){var e=$('err');e.style.display='block';e.textContent=m;}
+  function blockedScreen(r){
+    var s=$('splash');if(!s){s=document.createElement('div');s.className='splash';s.id='splash';document.body.appendChild(s);}
     s.style.opacity='1';
-    s.innerHTML='<div style="max-width:430px;line-height:1.65">'
-      +'<div style="font-size:32px;margin-bottom:12px">&#128506;</div>'
+    s.innerHTML='<div style="max-width:430px;line-height:1.65"><div style="font-size:32px;margin-bottom:12px">&#128506;</div>'
       +'<div style="font-size:15px;color:#dbe6f7;font-weight:600;margin-bottom:10px">Cette carte ne peut pas s afficher ici</div>'
-      +'<div style="font-size:12.5px;color:#8fa3c4;margin-bottom:16px">La previsualisation bloque les ressources externes et les Web Workers.</div>'
-      +'<div style="font-size:12.5px;color:#a9bcd8;background:rgba(255,255,255,.06);padding:12px 14px;border-radius:10px;text-align:left"><b style="color:#dbe6f7">Pour la tester :</b><br>1. Telecharge ce fichier .html<br>2. Ouvre-le dans Chrome, Safari ou Firefox</div>'
-      +'<div style="font-size:11px;color:#63799b;margin-top:14px">Detail : '+reason+'</div></div>';
+      +'<div style="font-size:12.5px;color:#8fa3c4;margin-bottom:16px">Telecharge ce fichier et ouvre-le dans Chrome/Safari.</div>'
+      +'<div style="font-size:11px;color:#63799b;margin-top:14px">'+r+'</div></div>';
   }
-
-  if(typeof maplibregl==='undefined'){ showErr('MapLibre n a pas pu se charger.'); return; }
+  if(typeof maplibregl==='undefined'){showErr('MapLibre introuvable');return;}
   window.addEventListener('error',function(ev){
     var m=ev&&ev.message?ev.message:'';
-    if(/Worker|blob|SecurityError/i.test(m)) blockedScreen('Web Worker bloque par la sandbox');
+    if(/Worker|blob|SecurityError/i.test(m)) blockedScreen('Web Worker bloqué');
   });
 
-  function timeAgo(ts){
-    var d=Math.max(0,REF_TS-ts);
-    if(d<3600) return 'il y a '+Math.max(1,Math.round(d/60))+' min';
-    if(d<86400) return 'il y a '+Math.floor(d/3600)+' h';
-    return 'il y a '+Math.floor(d/86400)+' j';
-  }
   function zoomLabel(z){
-    if(z<3) return 'monde'; if(z<5) return 'continent'; if(z<7) return 'pays';
-    if(z<9) return 'region'; if(z<12) return 'ville'; if(z<15) return 'quartier'; return 'rue';
+    if(z<3)return'monde';if(z<5)return'continent';if(z<7)return'pays';
+    if(z<9)return'region';if(z<12)return'ville';if(z<15)return'quartier';return'rue';
   }
   function shade(hex,f){
-    var s=hex.replace('#',''); if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
+    var s=hex.replace('#','');if(s.length===3)s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
     var r=parseInt(s.slice(0,2),16),g=parseInt(s.slice(2,4),16),b=parseInt(s.slice(4,6),16);
-    var q=function(v){ return Math.max(0,Math.min(255,Math.round(v*f))); };
-    return 'rgb('+q(r)+','+q(g)+','+q(b)+')';
+    var q=function(v){return Math.max(0,Math.min(255,Math.round(v*f)))};
+    return'rgb('+q(r)+','+q(g)+','+q(b)+')';
   }
-
   function pinImage(color){
-    var w=34,h=52,r=2;
-    var c=document.createElement('canvas'); c.width=w*r; c.height=h*r;
-    var x=c.getContext('2d'); x.scale(r,r);
-    var cx=w/2, base=h-3, headY=h-30, headR=10.5;
-    x.fillStyle='rgba(0,0,0,.28)';
-    x.beginPath(); x.ellipse(cx+1.5,base+0.5,6.5,2.4,0,0,Math.PI*2); x.fill();
+    var w=34,h=52,r=2,c=document.createElement('canvas');c.width=w*r;c.height=h*r;
+    var x=c.getContext('2d');x.scale(r,r);var cx=w/2,base=h-3,headY=h-30,headR=10.5;
+    x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(cx+1.5,base+0.5,6.5,2.4,0,0,Math.PI*2);x.fill();
     var ng=x.createLinearGradient(cx-1.6,0,cx+1.6,0);
-    ng.addColorStop(0,'#6c7385'); ng.addColorStop(.4,'#e6eaf2'); ng.addColorStop(1,'#79808f');
-    x.fillStyle=ng; x.beginPath();
-    x.moveTo(cx-1.6,headY+4); x.lineTo(cx+1.6,headY+4); x.lineTo(cx+0.5,base); x.lineTo(cx-0.5,base);
-    x.closePath(); x.fill();
+    ng.addColorStop(0,'#6c7385');ng.addColorStop(.4,'#e6eaf2');ng.addColorStop(1,'#79808f');
+    x.fillStyle=ng;x.beginPath();x.moveTo(cx-1.6,headY+4);x.lineTo(cx+1.6,headY+4);x.lineTo(cx+0.5,base);x.lineTo(cx-0.5,base);x.closePath();x.fill();
     var hg=x.createRadialGradient(cx-3.5,headY-4,1.2,cx,headY,headR);
-    hg.addColorStop(0,shade(color,1.45)); hg.addColorStop(.45,color); hg.addColorStop(1,shade(color,.55));
-    x.fillStyle=hg; x.beginPath(); x.arc(cx,headY,headR,0,Math.PI*2); x.fill();
-    x.strokeStyle='rgba(0,0,0,.30)'; x.lineWidth=1; x.stroke();
-    x.fillStyle='rgba(255,255,255,.65)';
-    x.beginPath(); x.ellipse(cx-3.6,headY-4.2,3.1,2.2,-.5,0,Math.PI*2); x.fill();
+    hg.addColorStop(0,shade(color,1.45));hg.addColorStop(.45,color);hg.addColorStop(1,shade(color,.55));
+    x.fillStyle=hg;x.beginPath();x.arc(cx,headY,headR,0,Math.PI*2);x.fill();
+    x.strokeStyle='rgba(0,0,0,.30)';x.lineWidth=1;x.stroke();
+    x.fillStyle='rgba(255,255,255,.65)';x.beginPath();x.ellipse(cx-3.6,headY-4.2,3.1,2.2,-.5,0,Math.PI*2);x.fill();
     return x.getImageData(0,0,c.width,c.height);
   }
 
-  var PINS = DATA.pins.slice();   // remplacé par les données GDELT une fois chargées
-  var features=PINS.map(function(p,i){
-    return { type:'Feature', id:i,
-      geometry:{type:'Point',coordinates:[p.lng,p.lat]},
-      properties:{ idx:p.idx, theme:p.theme, color:p.color, title:p.title,
-                   zone:p.zone, source:p.source, ts:p.ts, rot:p.rot, scl:p.scl } };
-  });
+  /* ---- GNews -> punaises ---- */
+  var PINS=[], features=[], seedN=7;
+  function rnd(){seedN=(seedN*1664525+1013904223)%4294967296;return seedN/4294967296;}
 
-  function ring(lng,lat,radDeg,sides){
-    var out=[], k=Math.cos(lat*Math.PI/180); if(k<0.02) k=0.02;
-    for(var i=0;i<=sides;i++){ var a=i/sides*Math.PI*2;
-      out.push([ lng+Math.cos(a)*radDeg/k, lat+Math.sin(a)*radDeg ]); }
-    return out;
-  }
-  // Tailles en PIXELS ecran (converties en metres selon le zoom) - volontairement discretes
-  var PX_NEEDLE_H = 7.0;   // hauteur de l aiguille
-  var PX_NEEDLE_R = 0.42;  // rayon de l aiguille
-  var PX_HEAD_R   = 1.9;   // rayon de la boule
-  var SPHERE_SLICES = 4;   // tranches empilees pour arrondir la tete
-
-  function build3D(z){
-    var mpp=156543.03/Math.pow(2,z);
-    var toDeg=function(px){ return (px*mpp)/111320; };
-    var needR=toDeg(PX_NEEDLE_R), headR=toDeg(PX_HEAD_R);
-    var needleH=PX_NEEDLE_H*mpp, headD=2*PX_HEAD_R*mpp;   // diametre de la boule
-    var nf=[],hf=[];
-
-    for(var i=0;i<PINS.length;i++){
-      var p=PINS[i], s=p.scl;
-      var nH=needleH*s;
-
-      nf.push({type:'Feature',properties:{idx:p.idx,h:nH},
-        geometry:{type:'Polygon',coordinates:[ring(p.lng,p.lat,needR*s,5)]}});
-
-      // tete spherique : tranches horizontales dont le rayon suit un profil de sphere
-      var d=headD*s, R=headR*s, cY=nH+d/2;
-      for(var k=0;k<SPHERE_SLICES;k++){
-        var y0=-1+2*k/SPHERE_SLICES, y1=-1+2*(k+1)/SPHERE_SLICES;
-        var ym=(y0+y1)/2;
-        var rk=R*Math.sqrt(Math.max(0.06,1-ym*ym));   // rayon de la tranche
-        hf.push({type:'Feature',
-          properties:{ idx:p.idx, color:p.color, base:cY+y0*d/2, h:cY+y1*d/2 },
-          geometry:{type:'Polygon',coordinates:[ring(p.lng,p.lat,rk,10)]}});
-      }
-    }
-    return { needles:{type:'FeatureCollection',features:nf}, heads:{type:'FeatureCollection',features:hf} };
-  }
-
-
-  /* ================= GDELT : articles reels ================= */
-  var GDELT_BASE='https://api.gdeltproject.org/api/v2/geo/geo';
-  // Requetes par theme (le GEO API cherche sur les traductions anglaises de 65 langues)
-  var THEME_Q={
-    conflit  : '(war OR military OR ceasefire OR offensive OR airstrike OR troops)',
-    politique: '(election OR parliament OR minister OR government OR summit OR referendum)',
-    economie : '(economy OR inflation OR trade OR unemployment OR exports OR factory)',
-    climat   : '(climate OR flood OR drought OR wildfire OR heatwave OR storm)',
-    societe  : '(protest OR education OR healthcare OR housing OR festival OR migration)',
-    sport    : '(football OR olympics OR championship OR tournament OR athletics)'
-  };
-
-  /* Transports : direct (marche si un relais maison existe), sinon proxy CORS public.
-     Les proxys publics sont pour le prototype uniquement - en production on utilise /api/gdelt. */
-  var TRANSPORTS=[
-    { name:'relais maison', build:function(u){ return '/api/gdelt?url='+encodeURIComponent(u); } },
-    { name:'direct',        build:function(u){ return u; } },
-    { name:'corsproxy.io',  build:function(u){ return 'https://corsproxy.io/?url='+encodeURIComponent(u); } },
-    { name:'allorigins',    build:function(u){ return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u); } }
-  ];
-  var transportIdx=-1;   // -1 = pas encore determine
-
-  function fetchJSON(target){
-    // transport deja valide : on le reutilise
-    if(transportIdx>=0){
-      return fetch(TRANSPORTS[transportIdx].build(target)).then(function(r){
-        if(!r.ok) throw new Error('HTTP '+r.status);
-        return r.text();
-      }).then(function(txt){ return JSON.parse(txt); });
-    }
-    // sinon on essaie chaque transport dans l ordre
-    var i=0;
-    function attempt(){
-      if(i>=TRANSPORTS.length) return Promise.reject(new Error('aucun transport'));
-      var tr=TRANSPORTS[i];
-      return fetch(tr.build(target))
-        .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
-        .then(function(txt){
-          var j=JSON.parse(txt);
-          transportIdx=i;
-          var sb=$('subLive'); if(sb) sb.textContent='Via '+tr.name;
-          return j;
-        })
-        .catch(function(){ i++; return attempt(); });
-    }
-    return attempt();
-  }
-
-  function gdeltUrl(theme, near){
-    var q=THEME_Q[theme];
-    if(near) q+=' near:'+near;
-    return GDELT_BASE+'?query='+encodeURIComponent(q)
-      +'&mode=PointData&format=GeoJSON&maxpoints=150&timespan=1d&geores=2&sortby=date';
-  }
-
-  // Le champ "html" de GDELT contient les liens des articles
-  function parseArticles(html){
-    var box=document.createElement('div');
-    box.innerHTML=html||'';
-    var as=box.getElementsByTagName('a'), out=[];
-    for(var i=0;i<as.length;i++){
-      var title=(as[i].textContent||'').replace(/\s+/g,' ').trim();
-      var url=as[i].getAttribute('href')||'';
-      if(title && title.length>8) out.push({title:title,url:url});
-    }
-    return out;
-  }
-  function domainOf(u){
-    try{ return (u.split('/')[2]||'').replace(/^www\./,''); }catch(_){ return ''; }
-  }
-
-  var seedN=1;
-  function rnd(){ seedN=(seedN*1664525+1013904223)%4294967296; return seedN/4294967296; }
-
-  function featuresToPins(theme, geo){
-    var out=[], f=(geo&&geo.features)||[];
-    for(var i=0;i<f.length;i++){
-      var ft=f[i];
-      if(!ft.geometry||!ft.geometry.coordinates) continue;
-      var lng=+ft.geometry.coordinates[0], lat=+ft.geometry.coordinates[1];
-      if(!isFinite(lat)||!isFinite(lng)) continue;
-      var pr=ft.properties||{};
-      var place=pr.name||pr.location||'';
-      var arts=parseArticles(pr.html);
-      if(!arts.length) continue;
-      for(var k=0;k<arts.length;k++){
-        // 1 punaise = 1 article ; petit decalage pour qu elles ne se superposent pas exactement
-        out.push({
-          lat: lat+(rnd()-0.5)*0.09,
-          lng: lng+(rnd()-0.5)*0.09,
-          theme: theme, color: THEMES[theme],
-          title: arts[k].title, url: arts[k].url,
-          zone: place, source: domainOf(arts[k].url)||'source',
-          ts: null,
-          idx: Math.floor(rnd()*1000),
-          rot: (rnd()-0.5)*26,
-          scl: 0.86+rnd()*0.26
-        });
-      }
-    }
-    return out;
-  }
-
-  function rebuildFeatures(){
-    features=PINS.map(function(p,i){
-      return { type:'Feature', id:i,
-        geometry:{type:'Point',coordinates:[p.lng,p.lat]},
-        properties:{ idx:p.idx, theme:p.theme, color:p.color, title:p.title,
-                     zone:p.zone, source:p.source, ts:p.ts, rot:p.rot, scl:p.scl } };
+  function articlesToPins(articles, theme, cc){
+    var country=COUNTRIES.find(function(c){return c.cc===cc})||{lat:0,lng:0,r:5};
+    var out=[];
+    (articles||[]).forEach(function(a){
+      out.push({
+        lat:country.lat+(rnd()-0.5)*country.r*1.4,
+        lng:country.lng+(rnd()-0.5)*country.r*1.4,
+        theme:theme, color:THEMES[theme],
+        title:a.title||'', url:a.url||'',
+        zone:cc.toUpperCase()+' · '+(a.source&&a.source.name||''),
+        source:a.source&&a.source.name||'',
+        ts:a.publishedAt?new Date(a.publishedAt).getTime()/1000:0,
+        idx:Math.floor(rnd()*1000),
+        rot:(rnd()-0.5)*26, scl:0.86+rnd()*0.26
+      });
     });
-    try{ if(map.getSource('news')) map.getSource('news').setData({type:'FeatureCollection',features:features}); }catch(_){}
-    lastZ=null; rebuild3D(true);
+    return out;
+  }
+
+  function timeAgo(ts){
+    if(!ts)return'';
+    var d=Math.max(0,Date.now()/1000-ts);
+    if(d<3600)return'il y a '+Math.max(1,Math.round(d/60))+' min';
+    if(d<86400)return'il y a '+Math.floor(d/3600)+' h';
+    return'il y a '+Math.floor(d/86400)+' j';
+  }
+
+  function rebuildSource(){
+    features=PINS.map(function(p,i){
+      return{type:'Feature',id:i,geometry:{type:'Point',coordinates:[p.lng,p.lat]},
+        properties:{idx:p.idx,theme:p.theme,color:p.color,title:p.title,
+          zone:p.zone,source:p.source,ts:p.ts,rot:p.rot,scl:p.scl}};
+    });
+    try{if(map.getSource('news'))map.getSource('news').setData({type:'FeatureCollection',features:features});}catch(_){}
     syncPins();
   }
 
-  var liveOn=true, loading=false, lastKey='', reqId=0;
+  /* ---- Chargement des articles ---- */
+  var loading=false;
+  function setSrc(t){var e=$('src');if(e)e.textContent=t;}
 
-  function setSrcLabel(txt){ var e=$('src'); if(e) e.textContent=txt; }
+  function loadNews(){
+    if(loading)return;loading=true;setSrc('Chargement…');
 
-  function currentNear(){
-    var z=map.getZoom();
-    if(z<3.2) return null;                        // vue monde : pas de filtre spatial
-    var c=map.getCenter();
-    var km=Math.round(Math.max(40, Math.min(3000, 22000/Math.pow(2,z-1))));
-    return c.lat.toFixed(3)+','+c.lng.toFixed(3)+','+km+'km';
-  }
-
-  function loadGDELT(){
-    if(!liveOn) return;
-    var near=currentNear();
-    var key=near||'world';
-    if(key===lastKey||loading) return;
-    lastKey=key; loading=true;
-    var myId=++reqId;
-    setSrcLabel('GDELT…');
-
-    var jobs=ORDER.map(function(th){
-      return fetchJSON(gdeltUrl(th,near))
-        .then(function(j){ return featuresToPins(th,j); })
-        .catch(function(){ return null; });   // un theme peut echouer sans tout casser
+    // Sélectionner un sous-ensemble de pays pour ne pas dépasser le quota
+    // 6 catégories × 7 pays = 42 requêtes (sur 100/jour)
+    var topCC=['us','gb','fr','de','ru','ua','cn','jp','in','br','il','tr','eg'];
+    var jobs=[];
+    ORDER.forEach(function(theme){
+      var cat=GNEWS_CATS[theme];
+      // 2 pays par thème + 1 mondial = 3 req/thème = 18 req total
+      var subset=topCC.slice(0,2+(Math.floor(rnd()*3)));
+      // requête mondiale
+      jobs.push(
+        fetch('/api/headlines?category='+cat+'&max=10')
+          .then(function(r){return r.json()})
+          .then(function(j){return articlesToPins(j.articles,theme,'us')})
+          .catch(function(){return[]})
+      );
+      // quelques pays
+      subset.forEach(function(cc){
+        jobs.push(
+          fetch('/api/headlines?category='+cat+'&country='+cc+'&max=10')
+            .then(function(r){return r.json()})
+            .then(function(j){return articlesToPins(j.articles,theme,cc)})
+            .catch(function(){return[]})
+        );
+      });
     });
 
-    Promise.all(jobs).then(function(res){
-      if(myId!==reqId) return;                 // une requete plus recente a pris le relais
+    Promise.all(jobs).then(function(results){
       loading=false;
-      var ok=res.filter(function(r){ return r!==null; });
-      var all=[];
-      ok.forEach(function(a){ all=all.concat(a); });
-
-      if(!ok.length){
-        setSrcLabel('GDELT injoignable — demo');
-        showErr('GDELT injoignable : appel direct bloque par CORS et proxys publics indisponibles. Deploie /api/gdelt (voir le fichier fourni) pour un acces fiable. Demo affichee.');
-        var sb=$('subLive'); if(sb) sb.textContent='Injoignable — demo active';
-        PINS=DATA.pins.slice(); rebuildFeatures();
-        return;
-      }
+      var all=[];results.forEach(function(r){all=all.concat(r)});
       if(!all.length){
-        setSrcLabel('GDELT · 0 article ici');
-        PINS=[]; rebuildFeatures();
+        setSrc('Aucun article (vérifier clé API)');
+        showErr('GNews n a retourné aucun article. Vérifie ta clé API dans les variables Render.');
         return;
       }
       PINS=all;
-      rebuildFeatures();
-      setSrcLabel('GDELT · '+all.length+' articles · '+(near?'zone':'monde'));
+      rebuildSource();
+      setSrc('GNews · '+all.length+' articles');
     });
   }
 
-  var loadTimer=null;
-  function scheduleLoad(){
-    clearTimeout(loadTimer);
-    loadTimer=setTimeout(loadGDELT,700);
-  }
+  /* ---- Zone click -> panel ---- */
+  var zone=null,tab='tous';
+  function angDist(a,b){var dLat=a.lat-b.lat,dLng=(a.lng-b.lng)*Math.cos(a.lat*Math.PI/180);return Math.sqrt(dLat*dLat+dLng*dLng);}
 
-  var STYLE_PLAN='https://tiles.openfreemap.org/styles/positron';
-  var SAT_TILES='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
-  var SAT_ATTR='Sentinel-2 cloudless 2016 by <a href="https://s2maps.eu" target="_blank">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)';
-
-  var map;
-  try{
-    map=new maplibregl.Map({
-      container:'map', style:STYLE_PLAN, center:[15,25], zoom:1.4,
-      pitch:0, maxPitch:75,
-      canvasContextAttributes:{ antialias:true },
-      attributionControl:{ compact:true }
-    });
-  }catch(err){ blockedScreen((err&&err.message)?err.message:'initialisation impossible'); return; }
-
-  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
-
-  var S={ night:false, sat:false, globe:true, pins:true, mode3d:false, tilt:false };
-  var ready=false, has3D=true, paintSnap=[];
-
-  map.on('error',function(e){
-    var m=(e&&e.error&&e.error.message)?e.error.message:'';
-    if(/tiles|fetch|network|Failed/i.test(m)) showErr('Tuiles inaccessibles : '+m);
-  });
-  setTimeout(function(){ if(!ready) blockedScreen('Les tuiles ne se chargent pas (reseau bloque)'); },9000);
-
-  /* ---- Jour / Nuit : recoloration EN PROFONDEUR (gere aussi les expressions) ---- */
-  var HEX=/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-  var RGB=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
-  function toRGB(c){
-    var m=HEX.exec(c);
-    if(m){ var s=m[1]; if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
-      return [parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16),1]; }
-    m=RGB.exec(c);
-    if(m) return [ +m[1],+m[2],+m[3], m[4]!==undefined?+m[4]:1 ];
-    return null;
-  }
-  function darkCol(c){
-    var v=toRGB(c); if(!v) return c;
-    var l=(0.299*v[0]+0.587*v[1]+0.114*v[2])/255;
-    var nl=0.045+(1-l)*0.135;               // clair -> tres sombre, sombre -> gris fonce
-    var f=function(x){ return Math.max(0,Math.min(255,Math.round((x/255*0.20+nl*0.80)*255*0.95))); };
-    return 'rgba('+f(v[0])+','+f(v[1])+','+f(v[2])+','+v[3]+')';
-  }
-  function lightCol(c){
-    var v=toRGB(c); if(!v) return c;
-    var f=function(x){ return Math.max(0,Math.min(255,Math.round(150+x*0.35))); };
-    return 'rgba('+f(v[0])+','+f(v[1])+','+f(v[2])+','+v[3]+')';
-  }
-  function deepMap(v,fn){
-    if(typeof v==='string') return (HEX.test(v)||RGB.test(v)) ? fn(v) : v;
-    if(Array.isArray(v)){ var o=[]; for(var i=0;i<v.length;i++) o.push(deepMap(v[i],fn)); return o; }
-    if(v&&typeof v==='object'){ var r={}; for(var k in v) if(Object.prototype.hasOwnProperty.call(v,k)) r[k]=deepMap(v[k],fn); return r; }
-    return v;
-  }
-  var DARK_PROPS=['background-color','fill-color','fill-extrusion-color','line-color','fill-outline-color','text-halo-color','circle-color'];
-  var LIGHT_PROPS=['text-color'];
-  var OWN=['pins','pins-fallback','pin-needles','pin-heads','sat-layer'];
-  function snapshotPaint(){
-    paintSnap=[];
-    var layers=map.getStyle().layers||[];
-    layers.forEach(function(L){
-      if(OWN.indexOf(L.id)>=0) return;
-      DARK_PROPS.concat(LIGHT_PROPS).forEach(function(pr){
-        try{ var v=map.getPaintProperty(L.id,pr);
-          if(v!==undefined&&v!==null) paintSnap.push({id:L.id,prop:pr,val:v,light:LIGHT_PROPS.indexOf(pr)>=0});
-        }catch(_){}
-      });
-    });
-  }
-  // couches d eau : on leur donne un vrai bleu nuit au lieu du gris generique
-  var WATER_RE=/water|ocean|sea|bathym|lake|river|waterway/i;
-  var WATER_FILL='#0a2144', WATER_LINE='#0d2a55';
-
-  function applyNight(on){
-    for(var i=0;i<paintSnap.length;i++){
-      var e=paintSnap[i];
-      try{
-        if(!map.getLayer(e.id)) continue;
-        map.setPaintProperty(e.id, e.prop, on ? deepMap(e.val, e.light?lightCol:darkCol) : e.val);
-      }catch(_){}
-    }
-    if(on){
-      var layers=map.getStyle().layers||[];
-      for(var j=0;j<layers.length;j++){
-        var L=layers[j];
-        if(OWN.indexOf(L.id)>=0) continue;
-        var isWater = WATER_RE.test(L.id) || (L['source-layer'] && WATER_RE.test(L['source-layer']));
-        if(!isWater) continue;
-        try{
-          if(L.type==='fill'){ map.setPaintProperty(L.id,'fill-color',WATER_FILL); }
-          else if(L.type==='line'){ map.setPaintProperty(L.id,'line-color',WATER_LINE); }
-          else if(L.type==='background'){ map.setPaintProperty(L.id,'background-color',WATER_FILL); }
-        }catch(_){}
-      }
-    }
-  }
-
-  function addSat(){
-    try{
-      if(map.getSource('sat')) return;
-      map.addSource('sat',{type:'raster',tiles:[SAT_TILES],tileSize:256,maxzoom:16,attribution:SAT_ATTR});
-      var beforeId=null, layers=map.getStyle().layers||[];
-      for(var i=0;i<layers.length;i++){ if(layers[i].type==='symbol'){ beforeId=layers[i].id; break; } }
-      map.addLayer({id:'sat-layer',type:'raster',source:'sat',layout:{visibility:'none'},paint:{'raster-opacity':1}}, beforeId||undefined);
-    }catch(err){ console.warn('satellite indisponible',err); }
-  }
-
-  function addPins(){
-    // 1) images
-    try{
-      ORDER.forEach(function(t){
-        var n='pin-'+t;
-        if(!map.hasImage(n)) map.addImage(n,pinImage(THEMES[t]),{pixelRatio:2});
-      });
-    }catch(err){ console.warn('images punaises',err); }
-
-    // 2) source
-    if(!map.getSource('news')) map.addSource('news',{type:'geojson',data:{type:'FeatureCollection',features:features}});
-
-    // 3) PUNAISES 2D EN PREMIER (priorite absolue)
-    try{
-      if(!map.getLayer('pins')) map.addLayer({
-        id:'pins', type:'symbol', source:'news',
-        layout:{
-          'icon-image':['concat','pin-',['get','theme']],
-          'icon-anchor':'bottom',
-          'icon-allow-overlap':true,
-          'icon-ignore-placement':true,
-          'icon-pitch-alignment':'viewport',
-          'icon-rotation-alignment':'viewport',
-          'icon-rotate':['get','rot'],
-          'symbol-z-order':'viewport-y',
-          'icon-size':['*',['get','scl'],['interpolate',['linear'],['zoom'],0,0.26,3,0.44,8,0.72,14,0.95,18,1.1]]
-        }
-      });
-    }catch(err){ console.warn('couche symbol echouee',err); }
-
-    // 3b) filet de securite : si le symbol n a pas pu etre ajoute, cercles simples
-    if(!map.getLayer('pins')){
-      try{
-        map.addLayer({ id:'pins-fallback', type:'circle', source:'news',
-          paint:{ 'circle-color':['get','color'], 'circle-radius':5,
-                  'circle-stroke-width':1.2, 'circle-stroke-color':'rgba(0,0,0,.45)' } });
-      }catch(_){}
-    }
-
-    // 4) 3D isolee : si elle echoue, la 2D reste intacte
-    try{
-      var g=build3D(map.getZoom());
-      if(!map.getSource('needles')) map.addSource('needles',{type:'geojson',data:g.needles});
-      if(!map.getSource('heads'))   map.addSource('heads',{type:'geojson',data:g.heads});
-      if(!map.getLayer('pin-needles')) map.addLayer({
-        id:'pin-needles',type:'fill-extrusion',source:'needles',layout:{visibility:'none'},
-        paint:{'fill-extrusion-color':'#b9c0cc','fill-extrusion-height':['get','h'],
-               'fill-extrusion-base':0,'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
-      if(!map.getLayer('pin-heads')) map.addLayer({
-        id:'pin-heads',type:'fill-extrusion',source:'heads',layout:{visibility:'none'},
-        paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','h'],
-               'fill-extrusion-base':['get','base'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
-    }catch(err){
-      has3D=false;
-      console.warn('3D indisponible',err);
-      var b=$('sw3d'); b.setAttribute('disabled','');
-      var sb=$('sub3d'); if(sb) sb.textContent='Indisponible sur cet appareil';
-    }
-    syncPins();
-  }
-
-  function threshold(){
-    var z=map.getZoom();
-    var ratio = z<=2 ? 1 : z>=11 ? 0.08 : 1-(z-2)/9*0.92;
-    return Math.round(ratio*1000);
-  }
-  function syncPins(){
-    var thr=threshold(), f=['<',['get','idx'],thr];
-    ['pins','pins-fallback','pin-needles','pin-heads'].forEach(function(id){
-      if(map.getLayer(id)){ try{ map.setFilter(id,f); }catch(_){} }
-    });
-    var show2D=S.pins&&(!S.mode3d||!has3D), show3D=S.pins&&S.mode3d&&has3D;
-    ['pins','pins-fallback'].forEach(function(id){
-      if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',show2D?'visible':'none'); });
-    ['pin-needles','pin-heads'].forEach(function(id){
-      if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',show3D?'visible':'none'); });
-    var n=S.pins?PINS.filter(function(p){return p.idx<thr;}).length:0;
-    $('pcount').textContent=S.pins?n+' punaises':'masquees';
-  }
-
-  // Recalcul synchronise sur le rafraichissement ecran : la taille suit le zoom en direct
-  var rafOn=false, lastZ=null;
-  function rebuild3D(force){
-    if(!S.mode3d||!has3D) return;
-    var z=map.getZoom();
-    if(!force && lastZ!==null && Math.abs(z-lastZ)<0.06) return;  // evite les recalculs inutiles
-    if(rafOn) return;                                             // une seule mise a jour par frame
-    rafOn=true;
-    requestAnimationFrame(function(){
-      rafOn=false;
-      try{
-        var zz=map.getZoom();
-        var g=build3D(zz);
-        map.getSource('needles').setData(g.needles);
-        map.getSource('heads').setData(g.heads);
-        lastZ=zz;
-      }catch(_){}
-    });
-  }
-
-  map.on('load',function(){
-    try{ map.setProjection({type:'globe'}); }catch(_){}
-    snapshotPaint();
-    addSat();
-    addPins();
-    ready=true;
-    loadGDELT();
-    var s=$('splash'); if(s){ s.style.opacity='0'; setTimeout(function(){ if(s.parentNode) s.remove(); },500); }
-  });
-
-  map.on('zoom',function(){
-    var z=map.getZoom();
-    $('zval').textContent=z.toFixed(1);
-    $('zlabel').textContent=zoomLabel(z);
-    if(ready){ syncPins(); rebuild3D(); }
-  });
-  map.on('move',function(){ if(ready) rebuild3D(); });
-  map.on('moveend',function(){ if(ready){ rebuild3D(true); scheduleLoad(); } });
-
-  var zone=null, tab='tous';
-  function angDist(a,b){ var dLat=a.lat-b.lat, dLng=(a.lng-b.lng)*Math.cos(a.lat*Math.PI/180); return Math.sqrt(dLat*dLat+dLng*dLng); }
   function openZone(lat,lng){
-    var z=map.getZoom();
-    var radius=Math.max(0.04,Math.min(22,180/Math.pow(2,z)));
+    var z=map.getZoom(),radius=Math.max(0.04,Math.min(22,180/Math.pow(2,z)));
     var center={lat:lat,lng:lng};
-    var found=PINS.filter(function(p){ return angDist(p,center)<radius; });
-    found.sort(function(a,b){ return b.ts-a.ts; });
-    zone={center:center,radius:radius,arts:found}; tab='tous';
-    renderTabs(); renderArts();
-    $('ploc').textContent=lat.toFixed(3)+', '+lng.toFixed(3);
+    var found=PINS.filter(function(p){return angDist(p,center)<radius});
+    found.sort(function(a,b){return(b.ts||0)-(a.ts||0)});
+    zone={center:center,radius:radius,arts:found};tab='tous';
+    renderTabs();renderArts();
+    $('ploc').textContent=lat.toFixed(2)+', '+lng.toFixed(2);
     var km=Math.round(radius*111);
     $('psub').textContent=zoomLabel(z)+' · rayon ~'+(km>=1?km+' km':'<1 km')+' · '+found.length+' article'+(found.length>1?'s':'');
     $('panel').classList.add('show');
   }
   function renderTabs(){
     var counts={tous:zone.arts.length};
-    ORDER.forEach(function(t){ counts[t]=zone.arts.filter(function(a){return a.theme===t;}).length; });
+    ORDER.forEach(function(t){counts[t]=zone.arts.filter(function(a){return a.theme===t}).length});
     var h='<div class="tab'+(tab==='tous'?' active':'')+'" data-t="tous">Tous ('+counts.tous+')</div>';
     ORDER.forEach(function(t){
-      if(counts[t]>0) h+='<div class="tab'+(tab===t?' active':'')+'" data-t="'+t+'"><i class="d" style="background:'+THEMES[t]+'"></i>'+LABELS[t]+' ('+counts[t]+')</div>';
+      if(counts[t]>0)h+='<div class="tab'+(tab===t?' active':'')+'" data-t="'+t+'"><i class="d" style="background:'+THEMES[t]+'"></i>'+LABELS[t]+' ('+counts[t]+')</div>';
     });
     $('tabs').innerHTML=h;
     Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'),function(el){
-      el.onclick=function(){ tab=el.getAttribute('data-t'); renderTabs(); renderArts(); };
+      el.onclick=function(){tab=el.getAttribute('data-t');renderTabs();renderArts()};
     });
   }
   function renderArts(){
-    var list = tab==='tous' ? zone.arts : zone.arts.filter(function(a){return a.theme===tab;});
-    if(!list.length){ $('arts').innerHTML='<div class="empty">Aucun article ici. Dezoome ou clique ailleurs.</div>'; return; }
-    $('arts').innerHTML=list.map(function(a,i){
-      var when = a.ts ? timeAgo(a.ts) : (a.zone||'');
-      var esc=function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-      return '<div class="art" data-u="'+esc(a.url||'')+'"><div class="atop">'
-        +'<span class="athm" style="background:'+a.color+'">'+LABELS[a.theme]+'</span>'
-        +'<span class="asrc">'+esc(a.source)+'</span><span class="adate">'+esc(when)+'</span></div>'
-        +'<h3>'+esc(a.title)+'</h3></div>';
+    var list=tab==='tous'?zone.arts:zone.arts.filter(function(a){return a.theme===tab});
+    if(!list.length){$('arts').innerHTML='<div class="empty">Aucun article ici.</div>';return;}
+    var esc=function(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')};
+    $('arts').innerHTML=list.map(function(a){
+      return'<div class="art" data-u="'+esc(a.url)+'"><div class="atop"><span class="athm" style="background:'+a.color+'">'+LABELS[a.theme]+'</span>'
+        +'<span class="asrc">'+esc(a.source)+'</span><span class="adate">'+timeAgo(a.ts)+'</span></div><h3>'+esc(a.title)+'</h3></div>';
     }).join('');
     Array.prototype.forEach.call($('arts').querySelectorAll('.art'),function(el){
-      var u=el.getAttribute('data-u');
-      if(u) el.onclick=function(){ window.open(u,'_blank','noopener'); };
+      var u=el.getAttribute('data-u');if(u)el.onclick=function(){window.open(u,'_blank','noopener')};
     });
     $('arts').scrollTop=0;
   }
-  map.on('click',function(e){ openZone(e.lngLat.lat,e.lngLat.lng); });
-  $('pclose').onclick=function(){ $('panel').classList.remove('show'); };
 
-  /* ---- Panneau de reglages ---- */
-  var gear=$('gear'), settings=$('settings'), sOpen=false;
-  function toggleSettings(open){
-    sOpen = (open===undefined) ? !sOpen : open;
-    settings.classList.toggle('show',sOpen);
-    gear.classList.toggle('open',sOpen);
-    gear.setAttribute('aria-expanded',sOpen?'true':'false');
+  /* ---- Carte ---- */
+  var STYLE='https://tiles.openfreemap.org/styles/positron';
+  var map;
+  try{
+    map=new maplibregl.Map({container:'map',style:STYLE,center:[15,25],zoom:1.4,pitch:0,maxPitch:75,
+      canvasContextAttributes:{antialias:true},attributionControl:{compact:true}});
+  }catch(err){blockedScreen(err.message);return;}
+
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+
+  var S={night:false,sat:false,globe:true,pins:true,tilt:false};
+  var ready=false,paintSnap=[];
+
+  map.on('error',function(e){var m=e&&e.error&&e.error.message||'';if(/tiles|fetch|network/i.test(m))showErr('Tuiles inaccessibles: '+m)});
+  setTimeout(function(){if(!ready)blockedScreen('Tuiles non chargées')},12000);
+
+  function addPins(){
+    ORDER.forEach(function(t){var n='pin-'+t;if(!map.hasImage(n))map.addImage(n,pinImage(THEMES[t]),{pixelRatio:2})});
+    if(!map.getSource('news'))map.addSource('news',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getLayer('pins'))map.addLayer({id:'pins',type:'symbol',source:'news',
+      layout:{'icon-image':['concat','pin-',['get','theme']],'icon-anchor':'bottom',
+        'icon-allow-overlap':true,'icon-ignore-placement':true,
+        'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport',
+        'icon-rotate':['get','rot'],'symbol-z-order':'viewport-y',
+        'icon-size':['*',['get','scl'],['interpolate',['linear'],['zoom'],0,0.26,3,0.44,8,0.72,14,0.95,18,1.1]]}
+    });
   }
-  gear.onclick=function(ev){ ev.stopPropagation(); toggleSettings(); };
-  settings.addEventListener('click',function(ev){ ev.stopPropagation(); });
-  document.addEventListener('click',function(){ if(sOpen) toggleSettings(false); });
-  document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&sOpen) toggleSettings(false); });
+
+  function threshold(){var z=map.getZoom();var r=z<=2?1:z>=11?0.08:1-(z-2)/9*0.92;return Math.round(r*1000)}
+  function syncPins(){
+    if(!map.getLayer('pins'))return;
+    var thr=threshold();
+    map.setFilter('pins',S.pins?['<',['get','idx'],thr]:['==',['get','idx'],-1]);
+    var n=S.pins?PINS.filter(function(p){return p.idx<thr}).length:0;
+    $('pcount').textContent=S.pins?n+' punaises':'masquées';
+  }
+
+  /* ---- Jour/Nuit ---- */
+  var HEX=/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/,RGB=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+  function toRGB(c){var m=HEX.exec(c);if(m){var s=m[1];if(s.length===3)s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];return[parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16),1]}m=RGB.exec(c);if(m)return[+m[1],+m[2],+m[3],m[4]!==undefined?+m[4]:1];return null}
+  function darkCol(c){var v=toRGB(c);if(!v)return c;var l=(0.299*v[0]+0.587*v[1]+0.114*v[2])/255;var nl=0.045+(1-l)*0.135;var f=function(x){return Math.max(0,Math.min(255,Math.round((x/255*0.20+nl*0.80)*255*0.95)))};return'rgba('+f(v[0])+','+f(v[1])+','+f(v[2])+','+v[3]+')'}
+  function lightCol(c){var v=toRGB(c);if(!v)return c;var f=function(x){return Math.max(0,Math.min(255,Math.round(150+x*0.35)))};return'rgba('+f(v[0])+','+f(v[1])+','+f(v[2])+','+v[3]+')'}
+  function deepMap(v,fn){if(typeof v==='string')return(HEX.test(v)||RGB.test(v))?fn(v):v;if(Array.isArray(v)){var o=[];for(var i=0;i<v.length;i++)o.push(deepMap(v[i],fn));return o}if(v&&typeof v==='object'){var r={};for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))r[k]=deepMap(v[k],fn);return r}return v}
+
+  var OWN=['pins','sat-layer'],DARK_PROPS=['background-color','fill-color','line-color','fill-outline-color','text-halo-color'],LIGHT_PROPS=['text-color'];
+  var WATER_RE=/water|ocean|sea|bathym|lake|river|waterway/i;
+  function snapshotPaint(){
+    paintSnap=[];var layers=map.getStyle().layers||[];
+    layers.forEach(function(L){if(OWN.indexOf(L.id)>=0)return;
+      DARK_PROPS.concat(LIGHT_PROPS).forEach(function(pr){try{var v=map.getPaintProperty(L.id,pr);if(v!==undefined&&v!==null)paintSnap.push({id:L.id,prop:pr,val:v,light:LIGHT_PROPS.indexOf(pr)>=0})}catch(_){}});
+    });
+  }
+  function applyNight(on){
+    for(var i=0;i<paintSnap.length;i++){var e=paintSnap[i];try{if(!map.getLayer(e.id))continue;map.setPaintProperty(e.id,e.prop,on?deepMap(e.val,e.light?lightCol:darkCol):e.val)}catch(_){}}
+    if(on){var layers=map.getStyle().layers||[];for(var j=0;j<layers.length;j++){var L=layers[j];if(OWN.indexOf(L.id)>=0)continue;
+      var isW=WATER_RE.test(L.id)||(L['source-layer']&&WATER_RE.test(L['source-layer']));
+      if(!isW)continue;try{if(L.type==='fill')map.setPaintProperty(L.id,'fill-color','#0a2144');else if(L.type==='line')map.setPaintProperty(L.id,'line-color','#0d2a55')}catch(_){}}}
+  }
+
+  map.on('load',function(){
+    try{map.setProjection({type:'globe'})}catch(_){}
+    snapshotPaint();
+    addPins();
+    ready=true;
+    loadNews();
+    var s=$('splash');if(s){s.style.opacity='0';setTimeout(function(){if(s.parentNode)s.remove()},500)}
+  });
+  map.on('zoom',function(){
+    var z=map.getZoom();$('zval').textContent=z.toFixed(1);$('zlabel').textContent=zoomLabel(z);
+    if(ready)syncPins();
+  });
+  map.on('click',function(e){openZone(e.lngLat.lat,e.lngLat.lng)});
+  $('pclose').onclick=function(){$('panel').classList.remove('show')};
+
+  /* ---- Réglages ---- */
+  var gear=$('gear'),settings=$('settings'),sOpen=false;
+  function toggleSettings(o){sOpen=o===undefined?!sOpen:o;settings.classList.toggle('show',sOpen);gear.classList.toggle('open',sOpen)}
+  gear.onclick=function(ev){ev.stopPropagation();toggleSettings()};
+  settings.addEventListener('click',function(ev){ev.stopPropagation()});
+  document.addEventListener('click',function(){if(sOpen)toggleSettings(false)});
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&sOpen)toggleSettings(false)});
 
   function bindSwitch(id,fn){
-    var el=$(id);
-    el.addEventListener('click',function(){
-      if(el.hasAttribute('disabled')) return;
-      var on=!el.classList.contains('on');
-      el.classList.toggle('on',on);
-      el.setAttribute('aria-checked',on?'true':'false');
-      fn(on);
+    var el=$(id);el.addEventListener('click',function(){
+      if(el.hasAttribute('disabled'))return;var on=!el.classList.contains('on');
+      el.classList.toggle('on',on);fn(on);
     });
-    el.setAttribute('role','switch');
-    el.setAttribute('aria-checked',el.classList.contains('on')?'true':'false');
   }
-
-  bindSwitch('swNight',function(on){
-    S.night=on;
-    document.body.classList.toggle('dark',on);
-    applyNight(on);
-  });
-  bindSwitch('swSat',function(on){
-    S.sat=on;
-    if(map.getLayer('sat-layer')) map.setLayoutProperty('sat-layer','visibility',on?'visible':'none');
-    else showErr('Couche satellite indisponible.');
-  });
-  bindSwitch('swGlobe',function(on){
-    S.globe=on;
-    try{ map.setProjection({type:on?'globe':'mercator'}); }catch(_){}
-  });
-  bindSwitch('swTilt',function(on){
-    S.tilt=on;
-    map.easeTo({pitch:on?55:0,duration:800});
-  });
-  bindSwitch('swLive',function(on){
-    liveOn=on;
-    if(on){ lastKey=''; loadGDELT(); }
-    else { PINS=DATA.pins.slice(); rebuildFeatures(); setSrcLabel('demo'); }
-  });
-  bindSwitch('swPins',function(on){ S.pins=on; syncPins(); });
-  bindSwitch('sw3d',function(on){
-    if(!has3D) return;
-    S.mode3d=on;
-    if(on){ lastZ=null; rebuild3D(true); }
-    syncPins();
-  });
-
-  // le pitch peut changer via la souris : on garde l interrupteur synchro
-  map.on('pitchend',function(){
-    var on=map.getPitch()>8;
-    if(on!==S.tilt){
-      S.tilt=on;
-      var el=$('swTilt');
-      el.classList.toggle('on',on);
-      el.setAttribute('aria-checked',on?'true':'false');
-    }
-  });
-
+  bindSwitch('swNight',function(on){S.night=on;document.body.classList.toggle('dark',on);applyNight(on)});
+  bindSwitch('swGlobe',function(on){S.globe=on;try{map.setProjection({type:on?'globe':'mercator'})}catch(_){}});
+  bindSwitch('swTilt',function(on){S.tilt=on;map.easeTo({pitch:on?55:0,duration:800})});
+  bindSwitch('swPins',function(on){S.pins=on;syncPins()});
+  map.on('pitchend',function(){var on=map.getPitch()>8;if(on!==S.tilt){S.tilt=on;var el=$('swTilt');el.classList.toggle('on',on)}});
 })();
+
 </script>
 </body>
 </html>
