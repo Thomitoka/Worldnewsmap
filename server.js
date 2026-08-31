@@ -51,12 +51,23 @@ const THEMES_COLORS = {
 
 // Classification par mots-clés dans le titre (multilingue basique)
 const THEME_RULES = [
-  { theme:'conflit',  rx:/war|milit|attack|bomb|strike|troops|ceasefire|killed|missile|shoot|combat|conflict|guerre|frappe|arm[eé]|soldat|offen|invasion|drone|weapon/i },
-  { theme:'sport',    rx:/football|soccer|nba|nfl|tennis|olympic|champion|goal|match|league|cup|tournament|f1|racing|athlete|sport|fifa|medal|coach|playoff|stadium|victoire|ballon/i },
-  { theme:'economie', rx:/econom|market|stock|inflat|trade|gdp|bank|business|invest|profit|startup|crypto|bitcoin|employ|growth|recession|dollar|euro|bourse|PIB|empl/i },
-  { theme:'climat',   rx:/climat|weather|flood|storm|earthquake|wildfire|drought|hurricane|tornado|heatwave|carbon|emission|recycl|pollut|tsunami|volcano|tempête|inond|sécheresse/i },
-  { theme:'societe',  rx:/protest|education|school|university|health|hospital|culture|festival|museum|immig|refugee|housing|crime|justice|prison|drug|manif|éducation|santé/i },
-  { theme:'politique',rx:/./ },  // fallback = politique
+  // Sport FIRST (very specific terms, low false positive)
+  { theme:'sport',    rx:/\b(football|soccer|nba|nfl|nhl|mlb|tennis|olympic|champion|league|cup|tournament|f1|racing|athlete|sport|fifa|medal|coach|playoff|stadium|victoire|ballon|rugby|cricket|boxing|golf|swim|marathon|world cup|premier league|serie a|bundesliga|ligue 1|la liga|transfer|фут|спорт|матч|чемпіонат|deporte|fútbol|calcio)\b/i },
+
+  // Conflit (guerre, terrorisme, violence armée) - specific military/war terms only
+  { theme:'conflit',  rx:/\b(war |warzone|milit|attack|bomb|strike|troops|ceasefire|killed in|missile|shoot|combat|conflict|guerre|frappe|soldat|offensive|invasion|drone strike|weapon|terror|hostage|shelling|airstrike|casualties|frontline|battalion|artillery|ракет|війн|обстріл|атак|бомб|воєн)\b/i },
+
+  // Economie
+  { theme:'economie', rx:/\b(econom|market|stock|inflat|trade|gdp|bank|business|invest|profit|startup|crypto|bitcoin|employ|growth|recession|dollar|euro|bourse|PIB|financ|revenue|merger|acquisit|interest rate|fed |ecb |central bank|IPO|nasdaq|dow jones|s&p|економ|бізнес|economía|economia|Wirtschaft|marché|entreprise)\b/i },
+
+  // Climat & environnement
+  { theme:'climat',   rx:/\b(climat|weather|flood|storm|earthquake|wildfire|drought|hurricane|tornado|heatwave|carbon|emission|recycl|pollut|tsunami|volcano|tempête|inond|sécheresse|environm|renewable|solar|wind farm|glacier|arctic|sea level|deforest|biodiver|typhoon|cyclone|погод|клімат|medio ambiente)\b/i },
+
+  // Société (culture, santé, éducation, justice, mouvements sociaux)
+  { theme:'societe',  rx:/\b(protest|education|school|university|health|hospital|cultur|festival|museum|cinema|movie|film|music|concert|theater|theatre|art |artist|immig|refugee|housing|crime|justice|prison|drug|manif|éducation|santé|vaccinat|pandemic|abortion|lgbtq|racism|démograph|poverty|social|human right|women|child|community|церкв|освіт|cultura|cine|película|Bildung|Gesundheit|société|hôpital|spectacle)\b/i },
+
+  // Politique = tout le reste (default, mais vérifié en dernier)
+  { theme:'politique',rx:/./ },
 ];
 
 function classifyTheme(title) {
@@ -78,7 +89,17 @@ function parseRSS(xml) {
     const link = tag('link');
     const pubDate = tag('pubDate');
     const source = tag('source');
-    const desc = tag('description').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    let rawDesc = tag('description');
+    // Google News RSS descriptions contiennent du HTML complexe (listes, liens)
+    // On extrait juste le texte lisible
+    rawDesc = rawDesc.replace(/<a[^>]*>/gi, '').replace(/<\/a>/gi, '');
+    rawDesc = rawDesc.replace(/<li[^>]*>/gi, ' • ').replace(/<\/li>/gi, '');
+    rawDesc = rawDesc.replace(/<[^>]*>/g, '');
+    rawDesc = rawDesc.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    rawDesc = rawDesc.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+    rawDesc = rawDesc.replace(/https?:\/\/\S+/g, '');  // retirer les URLs brutes
+    rawDesc = rawDesc.replace(/\s+/g, ' ').trim();
+    const desc = rawDesc.slice(0, 350);
     if (title && title.length > 10) {
       items.push({ title, url: link, date: pubDate, source: source || '', description: desc.slice(0, 400) });
     }
