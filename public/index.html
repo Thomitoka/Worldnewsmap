@@ -74,19 +74,19 @@ body.dark .art{border-color:rgba(255,255,255,.07)}
 <canvas id="stars"></canvas>
 <div id="map"></div>
 <div class="err" id="err"></div>
-<div class="splash" id="splash">Chargement de la carte…</div>
+<div class="splash" id="splash">Loading map…</div>
 <div class="topbar">
   <div class="brand"><h1>World News Map</h1><p>Clique n'importe où · zoome jusqu'à la rue</p></div>
   <button class="gear" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div>
 <div class="stg" id="stg">
   <h2>Affichage</h2>
-  <button class="srow" id="swNight"><span class="lab">Mode nuit<span class="sub">Carte sombre</span></span><span class="trk"><span class="knb"></span></span></button>
+  <button class="srow" id="swNight"><span class="lab">Night mode<span class="sub">Dark map</span></span><span class="trk"><span class="knb"></span></span></button>
   <button class="srow on" id="swGlobe"><span class="lab">Globe<span class="sub">Sinon carte plate</span></span><span class="trk"><span class="knb"></span></span></button>
-  <button class="srow" id="swTilt"><span class="lab">Vue inclinée</span><span class="trk"><span class="knb"></span></span></button>
+  <button class="srow" id="swTilt"><span class="lab">Tilted view</span><span class="trk"><span class="knb"></span></span></button>
   <div class="sdv"></div>
-  <h2>Punaises</h2>
-  <button class="srow on" id="swPins"><span class="lab">Afficher les punaises</span><span class="trk"><span class="knb"></span></span></button>
+  <h2>Pins</h2>
+  <button class="srow on" id="swPins"><span class="lab">Show pins</span><span class="trk"><span class="knb"></span></span></button>
   <div class="sdv"></div>
   <h2>Langue des articles</h2>
   <div class="langsel"><label>Traduire en</label><select id="selLang"><option value="">Original</option><option value="fr" selected>Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ar">العربية</option><option value="zh">中文</option><option value="ja">日本語</option></select></div>
@@ -102,7 +102,7 @@ body.dark .art{border-color:rgba(255,255,255,.07)}
   <div class="lrow"><i class="ldot" style="background:#ff8a1e"></i>Sport</div>
 </div>
 <div class="panel" id="panel">
-  <div class="ph"><div class="pcl" id="pcl">&times;</div><div class="loc" id="ploc">Zone</div><div class="sub" id="psub"></div></div>
+  <div class="ph"><div class="pcl" id="pcl">&times;</div><div class="loc" id="ploc">Area</div><div class="sub" id="psub"></div></div>
   <div class="tabs" id="tabs"></div>
   <div class="arts" id="arts"></div>
 </div>
@@ -173,30 +173,30 @@ return maplibregl$1;
 /* ===== APP ===== */
 !function(){
 var THEMES={conflit:"#ff1e3c",politique:"#2e7dff",economie:"#00d97e",climat:"#ffc400",societe:"#c74dff",sport:"#ff8a1e"};
-var LABELS={conflit:"Guerre",politique:"Politique",economie:"\u00c9conomie",climat:"Climat",societe:"Soci\u00e9t\u00e9",sport:"Sport"};
+var LABELS={conflit:"War",politique:"Politics",economie:"Economy",climat:"Climate",societe:"Society",sport:"Sport"};
 var ORDER=["conflit","politique","economie","climat","societe","sport"];
 var $=function(id){return document.getElementById(id)};
 function showErr(m){var e=$("err");e.style.display="block";e.textContent=m}
-function zoomLabel(z){if(z<3)return"monde";if(z<5)return"continent";if(z<7)return"pays";if(z<9)return"r\u00e9gion";if(z<12)return"ville";if(z<15)return"quartier";return"rue"}
+function zoomLabel(z){if(z<3)return"world";if(z<5)return"continent";if(z<7)return"country";if(z<9)return"region";if(z<12)return"city";if(z<15)return"district";return"street"}
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-function timeAgo(ts){if(!ts)return"";var d=Math.max(0,Date.now()/1e3-ts);if(d<3600)return"il y a "+Math.max(1,Math.round(d/60))+" min";if(d<86400)return"il y a "+Math.floor(d/3600)+" h";return"il y a "+Math.floor(d/86400)+" j"}
+function timeAgo(ts){if(!ts)return"";var d=Math.max(0,Date.now()/1e3-ts);if(d<3600)return Math.max(1,Math.round(d/60))+" min ago";if(d<86400)return Math.floor(d/3600)+"h ago";return Math.floor(d/86400)+"d ago"}
 
 var PINS=[];
 
 /* ---- Charger ---- */
 var loadN=0;
 function loadNews(){
-  loadN++;$("src").textContent="Chargement ("+loadN+")";
+  loadN++;$("src").textContent="Loading ("+loadN+")";
   fetch("/api/all").then(function(r){return r.json()}).then(function(d){
     if(d.status==="loading"||!d.articles||!d.articles.length){
-      if(loadN<25){$("src").textContent="Serveur charge... ("+loadN+"/25)";setTimeout(loadNews,3e3);return}
-      showErr("Pas d articles apr\u00e8s 25 essais.");return;
+      if(loadN<25){$("src").textContent="Server loading... ("+loadN+"/25)";setTimeout(loadNews,3e3);return}
+      showErr("No articles apr\u00e8s 25 essais.");return;
     }
     PINS=d.articles;
-    console.log("[WorldNewsMap] "+PINS.length+" articles charg\u00e9s, premier:",PINS[0]);
+    console.log("[WorldNewsMap] "+PINS.length+" articles loaded, premier:",PINS[0]);
     updateSource();
     $("src").textContent=PINS.length+" articles";
-  }).catch(function(e){if(loadN<25){setTimeout(loadNews,3e3);return}showErr("Erreur: "+e.message)});
+  }).catch(function(e){if(loadN<25){setTimeout(loadNews,3e3);return}showErr("Error: "+e.message)});
 }
 
 function updateSource(){
@@ -241,10 +241,10 @@ function addPins(){
 function threshold(){var z=map.getZoom(),r=z<=2?1:z>=11?.08:1-(z-2)/9*.92;return Math.round(r*1e3)}
 function syncPins(){
   if(!map.getLayer("dots"))return;
-  var thr=threshold();
+  var thr=10000;
   map.setFilter("dots",S.pins?["<",["get","idx"],thr]:["==",["get","idx"],-1]);
   var n=S.pins?PINS.filter(function(p){return(p.idx||0)<thr}).length:0;
-  $("pcount").textContent=S.pins?n+" punaises":"masqu\u00e9es";
+  $("pcount").textContent=S.pins?n+" pins":"hidden";
 }
 
 /* ---- Nuit ---- */
@@ -268,7 +268,7 @@ function openZone(lat,lng){
   renderTabs();renderArts();
   $("ploc").textContent=lat.toFixed(2)+", "+lng.toFixed(2);
   var km=Math.round(radius*111);
-  $("psub").textContent=zoomLabel(z)+" \u00b7 rayon ~"+(km>=1?km+" km":"<1 km")+" \u00b7 "+found.length+" article"+(found.length>1?"s":"");
+  $("psub").textContent=zoomLabel(z)+" \u00b7 radius ~"+(km>=1?km+" km":"<1 km")+" \u00b7 "+found.length+" article"+(found.length>1?"s":"");
   $("panel").classList.add("show");
 }
 function renderTabs(){
@@ -281,10 +281,10 @@ function renderTabs(){
 }
 function renderArts(){
   var list=tab==="tous"?zone.arts:zone.arts.filter(function(a){return a.theme===tab});
-  if(!list.length){$("arts").innerHTML='<div class="empty">Aucun article ici.</div>';return}
+  if(!list.length){$("arts").innerHTML='<div class="empty">No articles here. Zoom out or click elsewhere.';return}
   $("arts").innerHTML=list.map(function(a){
     var desc=a.description?'<div class="adesc">'+esc(a.description)+'</div>':"";
-    var link=a.url?'<a class="alink" href="'+esc(a.url)+'" target="_blank" rel="noopener">Lire l\'article complet \u2192</a>':"";
+    var link=a.url?'<a class="alink" href="'+esc(a.url)+'" target="_blank" rel="noopener">Lire l\'full article \u2192</a>':"";
     var country=a.sourceCountry?'<span class="acountry">'+esc(a.sourceCountry)+'</span>':"";
     return'<div class="art"><div class="atop"><span class="athm" style="background:'+a.color+'">'+LABELS[a.theme]+"</span>"
       +'<span class="asrc">'+esc(a.source)+"</span>"+country
