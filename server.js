@@ -1,7 +1,4 @@
-// server.js — WorldNewsMap v2 : multi-sources, géoloc par SUJET
-// GDELT brut (géoloc native) + Google News RSS (géoloc NLP titre)
-// Cache mémoire, rafraîchi toutes les 15 min
-
+// server.js — WorldNewsMap v2 : multi-sources + article reader + translation
 import express from 'express';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -13,103 +10,126 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ── Fichiers statiques (public/) ──
+app.use(express.json());
 app.use(express.static(join(__dirname, 'public')));
 
-// ── Seed pseudo-aléatoire reproductible pour rot/scl ──
 let seedN = 42;
 function rnd() { seedN = (seedN * 1664525 + 1013904223) % 4294967296; return seedN / 4294967296; }
 
-// ── API : tous les articles ──
-// Format compatible avec le frontend existant
+// ── /api/all ──
 app.get('/api/all', (_req, res) => {
   const raw = cache.getAll();
-
-  // Transforme au format attendu par le frontend (lat/lng, idx, rot, scl...)
-  const articles = raw.map((a, i) => ({
-    lat:    a.lat,
-    lng:    a.lon,
-    theme:  a.theme,
-    color:  a.color,
-    title:  a.title,
-    description: a.description || '',
-    url:    a.url,
-    source: a.source,
-    sourceCountry: a.feedCountry || '',
-    zone:   a.geoName || '',
-    ts:     a.ts ? Math.floor(a.ts / 1000) : 0,
-    idx:    Math.floor(rnd() * 1000),
-    rot:    +((rnd() - 0.5) * 26).toFixed(1),
-    scl:    +(0.86 + rnd() * 0.26).toFixed(3),
+  const articles = raw.map((a) => ({
+    lat: a.lat, lng: a.lon, theme: a.theme, color: a.color,
+    title: a.title, description: a.description || '', url: a.url,
+    source: a.source, sourceCountry: a.feedCountry || '', zone: a.geoName || '',
+    ts: a.ts ? Math.floor(a.ts / 1000) : 0,
+    idx: Math.floor(rnd() * 1000),
+    rot: +((rnd() - 0.5) * 26).toFixed(1),
+    scl: +(0.86 + rnd() * 0.26).toFixed(3),
     dataSource: a.dataSource,
   }));
-
   res.setHeader('Cache-Control', 'public, max-age=120');
-  res.json({
-    articles,
-    count: articles.length,
+  res.json({ articles, count: articles.length,
     ts: lastRefreshTime ? new Date(lastRefreshTime).getTime() : 0,
-    status: articles.length > 0 ? 'ok' : 'loading',
-    lastRefresh: lastRefreshTime,
-  });
+    status: articles.length > 0 ? 'ok' : 'loading', lastRefresh: lastRefreshTime });
 });
 
 app.get('/api/ping', (_req, res) => {
-  res.json({
-    ok: true,
-    articles: cache.size(),
-    status: cache.size() > 0 ? 'ok' : 'loading',
-    lastRefresh: lastRefreshTime,
-  });
+  res.json({ ok: true, articles: cache.size(), status: cache.size() > 0 ? 'ok' : 'loading', lastRefresh: lastRefreshTime });
 });
 
 app.get('/api/stats', (_req, res) => {
   const articles = cache.getAll();
-  const bySource = {};
-  const byTheme = {};
-  for (const a of articles) {
-    bySource[a.dataSource] = (bySource[a.dataSource] || 0) + 1;
-    byTheme[a.theme] = (byTheme[a.theme] || 0) + 1;
-  }
+  const bySource = {}, byTheme = {};
+  for (const a of articles) { bySource[a.dataSource] = (bySource[a.dataSource] || 0) + 1; byTheme[a.theme] = (byTheme[a.theme] || 0) + 1; }
   res.json({ total: articles.length, bySource, byTheme, lastRefresh: lastRefreshTime });
 });
 
-// ── Refresh pipeline ──
-let lastRefreshTime = null;
+// ── /api/article — fetch + extract article text ──
+app.get('/api/article', async (req, res) => {
+  const { url } = req.query;
+  if (!url) return res.status(400).json({ error: 'Missing url' });
+  try {
+    const r = await fetch(url, {
+      signal: AbortSignal.timeout(10_000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Accept': 'text/html' },
+      redirect: 'follow',
+    });
+    if (!r.ok) return res.json({ error: `HTTP ${r.status}` });
+    const html = await r.text();
+    const paragraphs = extractText(html);
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.json({ paragraphs, text: paragraphs.join('\n\n'), url: r.url });
+  } catch (err) { res.json({ error: err.message || 'Fetch failed' }); }
+});
 
-async function refreshAll() {
-  console.log('\n[Refresh] ⏳ Chargement multi-sources...');
-  const start = Date.now();
-
-  // Reset le seed pour que rot/scl soient stables entre les requêtes
-  seedN = 42;
-
-  const [rss, gdelt] = await Promise.allSettled([fetchAllRSS(), fetchGDELT()]);
-
-  if (rss.status === 'fulfilled') {
-    console.log(`  RSS: ${rss.value.length} articles géolocalisés par sujet`);
-    cache.merge(rss.value);
-  } else {
-    console.error('  RSS échoué:', rss.reason?.message);
+function extractText(html) {
+  let c = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, '').replace(/<header[\s\S]*?<\/header>/gi, '')
+    .replace(/<footer[\s\S]*?<\/footer>/gi, '').replace(/<aside[\s\S]*?<\/aside>/gi, '')
+    .replace(/<figure[\s\S]*?<\/figure>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  const art = c.match(/<article[\s\S]*?<\/article>/i)
+    || c.match(/<div[^>]*class="[^"]*(?:article|story|content|post-body|entry-content)[^"]*"[\s\S]*?<\/div>/i);
+  const src = art ? art[0] : c;
+  const pRx = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+  const paras = []; let m;
+  while ((m = pRx.exec(src)) !== null) {
+    let t = m[1].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t.length > 30) paras.push(t);
   }
-
-  if (gdelt.status === 'fulfilled') {
-    console.log(`  GDELT: ${gdelt.value.length} articles (géoloc native)`);
-    cache.merge(gdelt.value);
-  } else {
-    console.error('  GDELT échoué:', gdelt.reason?.message);
+  if (paras.length < 2) {
+    const body = (c.match(/<body[\s\S]*?<\/body>/i) || [c])[0];
+    const raw = body.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(?:div|p|h[1-6]|li)>/gi, '\n').replace(/<[^>]*>/g, '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+    return raw.split('\n').map(l => l.trim()).filter(l => l.length > 40).slice(0, 50);
   }
-
-  lastRefreshTime = new Date().toISOString();
-  const elapsed = ((Date.now() - start) / 1000).toFixed(1);
-  console.log(`[Refresh] ✅ ${cache.size()} articles total (${elapsed}s)\n`);
+  return paras.slice(0, 50);
 }
 
-// Charge au démarrage, puis toutes les 15 min
+// ── /api/translate — MyMemory free API ──
+app.post('/api/translate', async (req, res) => {
+  const { text, to } = req.body;
+  if (!text || !to) return res.status(400).json({ error: 'Missing text or to' });
+  try {
+    const chunks = splitText(text, 450);
+    const out = [];
+    for (const chunk of chunks) {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=autodetect|${to}`;
+      const r = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+      const d = await r.json();
+      out.push(d.responseStatus === 200 && d.responseData?.translatedText ? d.responseData.translatedText : chunk);
+      if (chunks.length > 1) await new Promise(r => setTimeout(r, 300));
+    }
+    res.json({ translated: out.join('\n') });
+  } catch (err) { res.json({ error: err.message || 'Translation failed' }); }
+});
+
+function splitText(text, max) {
+  const sents = text.split(/(?<=[.!?])\s+/);
+  const chunks = []; let cur = '';
+  for (const s of sents) {
+    if ((cur + ' ' + s).length > max && cur) { chunks.push(cur.trim()); cur = s; }
+    else cur += (cur ? ' ' : '') + s;
+  }
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.length ? chunks : [text.slice(0, max)];
+}
+
+// ── Refresh pipeline ──
+let lastRefreshTime = null;
+async function refreshAll() {
+  console.log('\n[Refresh] Loading...');
+  const start = Date.now(); seedN = 42;
+  const [rss, gdelt] = await Promise.allSettled([fetchAllRSS(), fetchGDELT()]);
+  if (rss.status === 'fulfilled') { console.log(`  RSS: ${rss.value.length}`); cache.merge(rss.value); }
+  else console.error('  RSS failed:', rss.reason?.message);
+  if (gdelt.status === 'fulfilled') { console.log(`  GDELT: ${gdelt.value.length}`); cache.merge(gdelt.value); }
+  else console.error('  GDELT failed:', gdelt.reason?.message);
+  lastRefreshTime = new Date().toISOString();
+  console.log(`[Refresh] ${cache.size()} total (${((Date.now() - start) / 1000).toFixed(1)}s)\n`);
+}
 refreshAll();
 setInterval(refreshAll, 15 * 60 * 1000);
-
-// ── Démarrage ──
-app.listen(PORT, () => {
-  console.log(`\n🌍 WorldNewsMap v2 sur http://localhost:${PORT}\n`);
-});
+app.listen(PORT, () => console.log(`\n🌍 WorldNewsMap v2 on http://localhost:${PORT}\n`));
