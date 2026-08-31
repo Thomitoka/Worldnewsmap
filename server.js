@@ -5,83 +5,81 @@ import { dirname } from 'path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
+const GNEWS_KEY = process.env.GNEWS_KEY || '';
+
+if (!GNEWS_KEY) console.warn('⚠ GNEWS_KEY non définie — les requêtes API échoueront');
 
 app.use(express.static(__dirname));
 
-// Route de diagnostic : teste si Render peut joindre GDELT
-app.get('/api/test', async (req, res) => {
-  const tests = {};
+// Cache en mémoire (10 min)
+const cache = new Map();
+function cached(key, ttl, fn) {
+  const c = cache.get(key);
+  if (c && Date.now() - c.ts < ttl) return Promise.resolve(c.data);
+  return fn().then(data => { cache.set(key, { data, ts: Date.now() }); return data; });
+}
 
-  // Test 1 : DNS résolution
-  try {
-    const dns = await import('dns');
-    const addr = await dns.promises.resolve4('api.gdeltproject.org');
-    tests.dns = { ok: true, ip: addr };
-  } catch (e) {
-    tests.dns = { ok: false, error: e.message };
-  }
+// GNews proxy
+const GNEWS = 'https://gnews.io/api/v4';
 
-  // Test 2 : fetch GDELT avec une requête minuscule
-  const testUrl = 'https://api.gdeltproject.org/api/v2/geo/geo?query=news&maxpoints=1&timespan=15&format=GeoJSON&mode=PointData';
+app.get('/api/news', async (req, res) => {
+  const { q, country, lang, max } = req.query;
+  const query = q || 'news';
+  const params = new URLSearchParams({
+    q: query,
+    lang: lang || 'en',
+    max: Math.min(parseInt(max) || 10, 10).toString(),
+    apikey: GNEWS_KEY,
+  });
+  if (country) params.set('country', country);
+
+  const cacheKey = params.toString();
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    const start = Date.now();
-    const r = await fetch(testUrl, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'WorldNewsMap-test/1.0' }
+    const data = await cached(cacheKey, 10 * 60 * 1000, async () => {
+      const r = await fetch(`${GNEWS}/search?${params}`, {
+        headers: { 'User-Agent': 'WorldNewsMap/1.0' }
+      });
+      if (!r.ok) throw new Error(`GNews ${r.status}: ${await r.text()}`);
+      return r.json();
     });
-    clearTimeout(timeout);
-    const ms = Date.now() - start;
-    const body = await r.text();
-    tests.gdelt = { ok: r.ok, status: r.status, ms, bodyLength: body.length, sample: body.slice(0, 300) };
-  } catch (e) {
-    tests.gdelt = { ok: false, error: e.message, cause: e.cause ? String(e.cause) : null };
-  }
-
-  // Test 3 : fetch un site connu (pour vérifier que le réseau sort)
-  try {
-    const r2 = await fetch('https://httpbin.org/get', { headers: { 'User-Agent': 'test' } });
-    tests.httpbin = { ok: r2.ok, status: r2.status };
-  } catch (e) {
-    tests.httpbin = { ok: false, error: e.message };
-  }
-
-  res.json(tests);
-});
-
-// Relais GDELT
-app.get('/api/gdelt', async (req, res) => {
-  const { url } = req.query;
-  if (!url) return res.status(400).json({ error: 'url manquant' });
-
-  let target;
-  try { target = new URL(url); }
-  catch { return res.status(400).json({ error: 'URL invalide' }); }
-
-  if (target.hostname !== 'api.gdeltproject.org')
-    return res.status(403).json({ error: 'Seul api.gdeltproject.org est autorisé' });
-
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    const upstream = await fetch(target.toString(), {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'WorldNewsMap/1.0' }
-    });
-    clearTimeout(timeout);
-    if (!upstream.ok)
-      return res.status(upstream.status).json({ error: `GDELT ${upstream.status}` });
-
-    const body = await upstream.text();
     res.setHeader('Cache-Control', 'public, max-age=600');
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    return res.status(200).send(body);
+    res.json(data);
   } catch (err) {
-    console.error('GDELT fetch error:', err.message, err.cause);
-    return res.status(502).json({ error: 'GDELT injoignable', detail: err.message, cause: err.cause ? String(err.cause) : null });
+    console.error('GNews error:', err.message);
+    res.status(502).json({ error: 'GNews injoignable', detail: err.message });
   }
 });
 
-app.listen(PORT, () => console.log(`WorldNewsMap sur le port ${PORT}`));
+app.get('/api/headlines', async (req, res) => {
+  const { country, lang, category, max } = req.query;
+  const params = new URLSearchParams({
+    lang: lang || 'en',
+    max: Math.min(parseInt(max) || 10, 10).toString(),
+    apikey: GNEWS_KEY,
+  });
+  if (country) params.set('country', country);
+  if (category) params.set('category', category);
+
+  const cacheKey = 'hl:' + params.toString();
+  try {
+    const data = await cached(cacheKey, 10 * 60 * 1000, async () => {
+      const r = await fetch(`${GNEWS}/top-headlines?${params}`, {
+        headers: { 'User-Agent': 'WorldNewsMap/1.0' }
+      });
+      if (!r.ok) throw new Error(`GNews ${r.status}: ${await r.text()}`);
+      return r.json();
+    });
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.json(data);
+  } catch (err) {
+    console.error('GNews headlines error:', err.message);
+    res.status(502).json({ error: 'GNews injoignable', detail: err.message });
+  }
+});
+
+// Sanity check
+app.get('/api/ping', (req, res) => {
+  res.json({ ok: true, hasKey: !!GNEWS_KEY, keyPrefix: GNEWS_KEY.slice(0, 4) + '...' });
+});
+
+app.listen(PORT, () => console.log(`WorldNewsMap sur le port ${PORT} (clé GNews: ${GNEWS_KEY ? 'oui' : 'MANQUANTE'})`));
