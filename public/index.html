@@ -260,7 +260,7 @@ function nightMode(on){paintSnap.forEach(function(e){try{if(!map.getLayer(e.id))
 var zone=null,tab="tous";
 function angDist(a,b){var dLat=a.lat-b.lat,dLng=(a.lng-b.lng)*Math.cos(a.lat*Math.PI/180);return Math.sqrt(dLat*dLat+dLng*dLng)}
 function openZone(lat,lng){
-  var z=map.getZoom(),radius=Math.max(.04,Math.min(22,180/Math.pow(2,z)));
+  var z=map.getZoom(),radius=Math.max(0.02,Math.min(40,80/Math.pow(2,z)));
   var c={lat:lat,lng:lng};
   var found=PINS.filter(function(p){return angDist(p,c)<radius});
   found.sort(function(a,b){return(b.ts||0)-(a.ts||0)});
