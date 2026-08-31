@@ -79,6 +79,7 @@ body.dark .art{border-color:rgba(255,255,255,.07)}
 .asrc{font-size:10.5px;opacity:.55}.adate{font-size:10.5px;opacity:.42;margin-left:auto}
 .art h3{font-size:14px;line-height:1.45;font-weight:600;margin-bottom:6px}
 .adesc{font-size:12.5px;line-height:1.55;opacity:.72;margin-bottom:8px}
+  .adesc-lbl{display:inline-block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.45;margin-right:5px;vertical-align:middle}
 .alink{display:inline-block;font-size:11.5px;color:#2e7dff;text-decoration:none;font-weight:500}
 .alink:hover{text-decoration:underline}
 .acountry{font-size:10px;opacity:.4;margin-left:6px}
@@ -309,8 +310,8 @@ function renderArts(){
   var list=tab==="tous"?zone.arts:zone.arts.filter(function(a){return a.theme===tab});
   if(!list.length){$("arts").innerHTML='<div class="empty">No articles here. Zoom out or click elsewhere.';return}
   $("arts").innerHTML=list.map(function(a){
-    var desc=a.description?'<div class="adesc">'+esc(a.description)+'</div>':"";
-    var link=a.url?'<button class="alink abtn" data-url="'+esc(a.url)+'" data-title="'+esc(a.title)+'">Read on site</button><a class="alink" style="opacity:.5;margin-left:6px" href="'+esc(a.url)+'" target="_blank" rel="noopener">Source \u2192</a>':"";
+    var desc=a.description?'<div class="adesc"><span class="adesc-lbl">Summary</span>'+esc(a.description)+'</div>':"";
+    var link=a.url?'<button class="alink abtn" data-url="'+esc(a.url)+'" data-title="'+esc(a.title)+'" data-desc="'+esc(a.description||'')+'" style="color:#fff">Read now</button><a class="alink" style="opacity:.5;margin-left:6px" href="'+esc(a.url)+'" target="_blank" rel="noopener">Source \u2192</a>':"";
     var country=a.sourceCountry?'<span class="acountry">'+esc(a.sourceCountry)+'</span>':"";
     return'<div class="art"><div class="atop"><span class="athm" style="background:'+a.color+'">'+LABELS[a.theme]+"</span>"
       +'<span class="asrc">'+esc(a.source)+"</span>"+country
@@ -349,8 +350,10 @@ sw("swPins",function(on){S.pins=on;syncPins()});
 map.on("pitchend",function(){var on=map.getPitch()>8;if(on!==S.tilt){S.tilt=on;$("swTilt").classList.toggle("on",on)}});
 
 /* ---- Article Reader + Translation ---- */
-function openReader(url,title){
+function openReader(url,title,desc){
   $("rtitle").textContent=title||"Article";
+  window._readerTitle=title||"Article";
+  window._readerDesc=desc||"";
   $("rcontent").innerHTML='<p style="color:#888">Loading article...</p>';
   $("reader").classList.add("show");
   $("rtranslate").textContent="Translate";
@@ -359,35 +362,67 @@ function openReader(url,title){
   fetch("/api/article?url="+encodeURIComponent(url))
     .then(function(r){return r.json()})
     .then(function(d){
-      if(d.error){$("rcontent").innerHTML='<p style="color:#e55">Could not load article.</p><a class="src-link" href="'+url+'" target="_blank">Open source \u2192</a>';return}
+      if(d.error){
+        var h=(desc||window._readerDesc)?'<div class="adesc">'+esc(desc||window._readerDesc)+'</div>':'<p style="color:#e55">Could not load article.</p>';
+        h+='<p style="color:#888;font-size:13px;margin-top:10px">The full article could not be fetched (paywall or JavaScript rendering).</p>';
+        h+='<a class="src-link" href="'+url+'" target="_blank">Read on original site \u2192</a>';
+        $("rcontent").innerHTML=h; window._readerOrig=h; return;
+      }
       var h="";
-      if(d.paragraphs&&d.paragraphs.length){d.paragraphs.forEach(function(p){h+="<p>"+esc(p)+"</p>"})}
-      else{h="<p>"+esc(d.text||"No content extracted.")+"</p>"}
-      h+='<a class="src-link" href="'+url+'" target="_blank">View original source \u2192</a>';
-      $("rcontent").innerHTML=h;window._readerOrig=h;
+      var fallback=desc||window._readerDesc||d.ogDesc||"No content extracted.";
+      if(d.paragraphs&&d.paragraphs.length){
+        if(d.paragraphs.length===1&&d.paragraphs[0].length<400){
+          h='<div class="adesc">'+esc(d.paragraphs[0])+'</div>';
+          h+='<p style="color:#888;font-size:13px;margin-top:10px">Full content could not be extracted — site may use JavaScript or a paywall.</p>';
+        }else{
+          d.paragraphs.forEach(function(p){h+="<p>"+esc(p)+"</p>"});
+        }
+      }else{
+        h='<div class="adesc">'+esc(fallback)+'</div>';
+        h+='<p style="color:#888;font-size:13px;margin-top:10px">Full content could not be extracted — site may use JavaScript or a paywall.</p>';
+      }
+      h+='<a class="src-link" href="'+url+'" target="_blank">Read full article \u2192</a>';
+      $("rcontent").innerHTML=h; window._readerOrig=h;
     })
-    .catch(function(){$("rcontent").innerHTML='<p style="color:#e55">Network error.</p><a class="src-link" href="'+url+'" target="_blank">Open source \u2192</a>'});
+    .catch(function(){
+      var h='<p style="color:#e55">Network error.</p><a class="src-link" href="'+url+'" target="_blank">Open source \u2192</a>';
+      $("rcontent").innerHTML=h; window._readerOrig=h;
+    });
 }
 $("rclose").onclick=function(){$("reader").classList.remove("show")};
 $("rtranslate").onclick=function(){
   var lang=($("selLang")&&$("selLang").value)||"en";if(!lang)lang="en";
   var btn=$("rtranslate");btn.textContent="Translating...";btn.classList.add("off");
-  var txt=$("rcontent").innerText||"";
-  fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:txt.slice(0,4000),to:lang})})
+  var origTitle=window._readerTitle||$("rtitle").textContent||"";
+  var bodyTxt=$("rcontent").innerText||"";
+  /* On envoie titre + SÉPARATEUR + contenu pour traduire les deux en un seul appel */
+  var fullTxt=origTitle+"\n---SPLIT---\n"+bodyTxt;
+  fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:fullTxt.slice(0,4800),to:lang})})
     .then(function(r){return r.json()})
     .then(function(d){
       btn.classList.remove("off");
       if(d.translated){
-        var ps=d.translated.split("\n").filter(function(p){return p.trim().length>0});
+        var parts=d.translated.split(/---SPLIT---/);
+        var transTitle=parts[0]?parts[0].replace(/\n/g," ").trim():origTitle;
+        var transBody=parts[1]||d.translated;
+        $("rtitle").textContent=transTitle;
+        var ps=transBody.split("\n").filter(function(p){return p.trim().length>0});
         var h="";ps.forEach(function(p){h+="<p>"+esc(p)+"</p>"});
         h+='<p style="font-size:11px;color:#888;margin-top:20px">Translated via MyMemory</p>';
         $("rcontent").innerHTML=h;btn.textContent="Show original";
-        btn.onclick=function(){if(window._readerOrig){$("rcontent").innerHTML=window._readerOrig;btn.textContent="Translate";btn.onclick=arguments.callee}};
+        btn.onclick=function(){
+          if(window._readerOrig){
+            $("rcontent").innerHTML=window._readerOrig;
+            $("rtitle").textContent=window._readerTitle||origTitle;
+            btn.textContent="Translate";
+            btn.onclick=arguments.callee;
+          }
+        };
       }else{btn.textContent="Failed";setTimeout(function(){btn.textContent="Translate";btn.classList.remove("off")},2000)}
     })
     .catch(function(){btn.textContent="Error";btn.classList.remove("off")});
 };
-document.addEventListener("click",function(e){var btn=e.target.closest(".abtn");if(btn){e.stopPropagation();openReader(btn.getAttribute("data-url"),btn.getAttribute("data-title"))}});
+document.addEventListener("click",function(e){var btn=e.target.closest(".abtn");if(btn){e.stopPropagation();openReader(btn.getAttribute("data-url"),btn.getAttribute("data-title"),btn.getAttribute("data-desc")||"")}});
 }();
 </script>
 </body>
