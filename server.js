@@ -52,25 +52,49 @@ app.get('/api/article', async (req, res) => {
   if (!url) return res.status(400).json({ error: 'Missing url' });
   try {
     const r = await fetch(url, {
-      signal: AbortSignal.timeout(10_000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Accept': 'text/html' },
+      signal: AbortSignal.timeout(12_000),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,fr;q=0.8',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
       redirect: 'follow',
     });
     if (!r.ok) return res.json({ error: `HTTP ${r.status}` });
     const html = await r.text();
-    const paragraphs = extractText(html);
+    const { paras, ogTitle, ogDesc } = extractText(html);
     res.setHeader('Cache-Control', 'public, max-age=600');
-    res.json({ paragraphs, text: paragraphs.join('\n\n'), url: r.url });
+    res.json({ paragraphs: paras, text: paras.join('\n\n'), url: r.url, ogTitle, ogDesc });
   } catch (err) { res.json({ error: err.message || 'Fetch failed' }); }
 });
 
+function extractMeta(html, attr, val) {
+  const rx1 = new RegExp(`<meta[^>]+${attr}="${val}"[^>]+content="([^"]+)"`, 'i');
+  const rx2 = new RegExp(`<meta[^>]+content="([^"]+)"[^>]+${attr}="${val}"`, 'i');
+  const m = html.match(rx1) || html.match(rx2);
+  if (!m) return null;
+  return m[1].replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').trim();
+}
+
 function extractText(html) {
+  // Extraire meta OG comme fallback
+  const ogDesc  = extractMeta(html,'property','og:description') || extractMeta(html,'name','description');
+  const ogTitle = extractMeta(html,'property','og:title');
+
   let c = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<nav[\s\S]*?<\/nav>/gi, '').replace(/<header[\s\S]*?<\/header>/gi, '')
     .replace(/<footer[\s\S]*?<\/footer>/gi, '').replace(/<aside[\s\S]*?<\/aside>/gi, '')
     .replace(/<figure[\s\S]*?<\/figure>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+
+  // Sélecteurs étendus : article, main, + classes courantes de sites d'actu
   const art = c.match(/<article[\s\S]*?<\/article>/i)
-    || c.match(/<div[^>]*class="[^"]*(?:article|story|content|post-body|entry-content)[^"]*"[\s\S]*?<\/div>/i);
+    || c.match(/<main[\s\S]*?<\/main>/i)
+    || c.match(/<div[^>]*class="[^"]*(?:article-body|article-content|article-text|story-body|story-content|news-body|post-body|post-content|entry-content|field-body|text-body|main-content|page-content|body-copy|content-body|articleBody)[^"]*"[\s\S]*?<\/div>/i)
+    || c.match(/<section[^>]*class="[^"]*(?:article|story|content|post|news|body)[^"]*"[\s\S]*?<\/section>/i)
+    || c.match(/<div[^>]*itemprop="articleBody"[\s\S]*?<\/div>/i);
+
   const src = art ? art[0] : c;
   const pRx = /<p[^>]*>([\s\S]*?)<\/p>/gi;
   const paras = []; let m;
@@ -79,13 +103,17 @@ function extractText(html) {
       .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
     if (t.length > 30) paras.push(t);
   }
-  if (paras.length < 2) {
-    const body = (c.match(/<body[\s\S]*?<\/body>/i) || [c])[0];
-    const raw = body.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(?:div|p|h[1-6]|li)>/gi, '\n').replace(/<[^>]*>/g, '')
-      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
-    return raw.split('\n').map(l => l.trim()).filter(l => l.length > 40).slice(0, 50);
-  }
-  return paras.slice(0, 50);
+  if (paras.length >= 2) return { paras: paras.slice(0, 50), ogTitle, ogDesc };
+
+  // Fallback texte brut du body
+  const body = (c.match(/<body[\s\S]*?<\/body>/i) || [c])[0];
+  const raw = body.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(?:div|p|h[1-6]|li)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 40).slice(0, 50);
+
+  // Si toujours rien, renvoyer og:description comme contenu
+  if (lines.length < 2 && ogDesc) return { paras: [ogDesc], ogTitle, ogDesc };
+  return { paras: lines, ogTitle, ogDesc };
 }
 
 // ── /api/translate — MyMemory free API ──
