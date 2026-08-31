@@ -1,41 +1,41 @@
 // src/rss.js — Google News RSS (32 pays, gratuit, illimité)
-// Géolocalise chaque article par SON SUJET (pas par le pays du flux)
+// Géolocalise par SUJET quand possible, sinon fallback pays source
 
 import { extractGeo } from './geoExtract.js';
 
 const FEEDS = [
-  { code: 'US', lang: 'en',  gl: 'US', name: 'United States' },
-  { code: 'GB', lang: 'en',  gl: 'GB', name: 'United Kingdom' },
-  { code: 'CA', lang: 'en',  gl: 'CA', name: 'Canada' },
-  { code: 'AU', lang: 'en',  gl: 'AU', name: 'Australia' },
-  { code: 'IN', lang: 'en',  gl: 'IN', name: 'India' },
-  { code: 'FR', lang: 'fr',  gl: 'FR', name: 'France' },
-  { code: 'DE', lang: 'de',  gl: 'DE', name: 'Germany' },
-  { code: 'IT', lang: 'it',  gl: 'IT', name: 'Italy' },
-  { code: 'ES', lang: 'es',  gl: 'ES', name: 'Spain' },
-  { code: 'BR', lang: 'pt-BR', gl: 'BR', name: 'Brazil' },
-  { code: 'MX', lang: 'es',  gl: 'MX', name: 'Mexico' },
-  { code: 'AR', lang: 'es',  gl: 'AR', name: 'Argentina' },
-  { code: 'JP', lang: 'ja',  gl: 'JP', name: 'Japan' },
-  { code: 'KR', lang: 'ko',  gl: 'KR', name: 'South Korea' },
-  { code: 'CN', lang: 'zh-CN', gl: 'CN', name: 'China' },
-  { code: 'RU', lang: 'ru',  gl: 'RU', name: 'Russia' },
-  { code: 'TR', lang: 'tr',  gl: 'TR', name: 'Turkey' },
-  { code: 'PL', lang: 'pl',  gl: 'PL', name: 'Poland' },
-  { code: 'NL', lang: 'nl',  gl: 'NL', name: 'Netherlands' },
-  { code: 'SE', lang: 'sv',  gl: 'SE', name: 'Sweden' },
-  { code: 'NG', lang: 'en',  gl: 'NG', name: 'Nigeria' },
-  { code: 'ZA', lang: 'en',  gl: 'ZA', name: 'South Africa' },
-  { code: 'EG', lang: 'ar',  gl: 'EG', name: 'Egypt' },
-  { code: 'SA', lang: 'ar',  gl: 'SA', name: 'Saudi Arabia' },
-  { code: 'IL', lang: 'he',  gl: 'IL', name: 'Israel' },
-  { code: 'PK', lang: 'en',  gl: 'PK', name: 'Pakistan' },
-  { code: 'ID', lang: 'id',  gl: 'ID', name: 'Indonesia' },
-  { code: 'TH', lang: 'th',  gl: 'TH', name: 'Thailand' },
-  { code: 'PH', lang: 'en',  gl: 'PH', name: 'Philippines' },
-  { code: 'UA', lang: 'uk',  gl: 'UA', name: 'Ukraine' },
-  { code: 'CO', lang: 'es',  gl: 'CO', name: 'Colombia' },
-  { code: 'KE', lang: 'en',  gl: 'KE', name: 'Kenya' },
+  { code:'US', lang:'en',  gl:'US', lat:39.8, lng:-98.6, r:8 },
+  { code:'GB', lang:'en',  gl:'GB', lat:52.4, lng:-1.5, r:2.5 },
+  { code:'CA', lang:'en',  gl:'CA', lat:56, lng:-96, r:9 },
+  { code:'AU', lang:'en',  gl:'AU', lat:-25, lng:134, r:7 },
+  { code:'IN', lang:'en',  gl:'IN', lat:22, lng:78, r:7 },
+  { code:'FR', lang:'fr',  gl:'FR', lat:46.6, lng:2.3, r:3 },
+  { code:'DE', lang:'de',  gl:'DE', lat:51.2, lng:10.4, r:2.8 },
+  { code:'IT', lang:'it',  gl:'IT', lat:42.5, lng:12.5, r:2.5 },
+  { code:'ES', lang:'es',  gl:'ES', lat:40.4, lng:-3.7, r:3 },
+  { code:'BR', lang:'pt-BR',gl:'BR',lat:-14, lng:-52, r:9 },
+  { code:'MX', lang:'es',  gl:'MX', lat:23.6, lng:-102, r:5 },
+  { code:'AR', lang:'es',  gl:'AR', lat:-34, lng:-64, r:6 },
+  { code:'JP', lang:'ja',  gl:'JP', lat:36, lng:138, r:3 },
+  { code:'KR', lang:'ko',  gl:'KR', lat:36, lng:128, r:1.5 },
+  { code:'CN', lang:'zh-CN',gl:'CN',lat:35, lng:105, r:9 },
+  { code:'RU', lang:'ru',  gl:'RU', lat:56, lng:50, r:12 },
+  { code:'TR', lang:'tr',  gl:'TR', lat:39, lng:35, r:4 },
+  { code:'PL', lang:'pl',  gl:'PL', lat:52, lng:19.5, r:2.5 },
+  { code:'NL', lang:'nl',  gl:'NL', lat:52.3, lng:5, r:1 },
+  { code:'SE', lang:'sv',  gl:'SE', lat:62, lng:15, r:4 },
+  { code:'NG', lang:'en',  gl:'NG', lat:9.1, lng:7.5, r:3 },
+  { code:'ZA', lang:'en',  gl:'ZA', lat:-29, lng:25, r:4 },
+  { code:'EG', lang:'ar',  gl:'EG', lat:27, lng:30, r:3 },
+  { code:'SA', lang:'ar',  gl:'SA', lat:24, lng:45, r:4 },
+  { code:'IL', lang:'he',  gl:'IL', lat:31.5, lng:34.8, r:1 },
+  { code:'PK', lang:'en',  gl:'PK', lat:30, lng:70, r:4 },
+  { code:'ID', lang:'id',  gl:'ID', lat:-2, lng:118, r:6 },
+  { code:'TH', lang:'th',  gl:'TH', lat:15.9, lng:101, r:3 },
+  { code:'PH', lang:'en',  gl:'PH', lat:12.9, lng:121.8, r:3 },
+  { code:'UA', lang:'uk',  gl:'UA', lat:49, lng:32, r:4 },
+  { code:'CO', lang:'es',  gl:'CO', lat:4.6, lng:-74, r:3 },
+  { code:'KE', lang:'en',  gl:'KE', lat:-0.2, lng:37.9, r:3 },
 ];
 
 // Thèmes identiques au frontend (français)
@@ -48,7 +48,7 @@ const THEME_COLORS = {
   sport:     '#ff8a1e',
 };
 
-// Classification par mots-clés (multilingue) - même logique que l'ancien server.js
+// Classification par mots-clés (multilingue)
 const THEME_RULES = [
   { theme:'sport',    rx:/\b(football|soccer|nba|nfl|nhl|mlb|tennis|olympic|champion|league|cup|tournament|f1|racing|athlete|sport|fifa|medal|coach|playoff|stadium|victoire|ballon|rugby|cricket|boxing|golf|swim|marathon|world cup|premier league|serie a|bundesliga|ligue 1|la liga|transfer|deporte|fútbol|calcio)\b/i },
   { theme:'conflit',  rx:/\b(war |warzone|milit|attack|bomb|strike|troops|ceasefire|killed in|missile|shoot|combat|conflict|guerre|frappe|soldat|offensive|invasion|drone strike|weapon|terror|hostage|shelling|airstrike|casualties|frontline|battalion|artillery)\b/i },
@@ -65,6 +65,10 @@ function classifyTheme(title) {
   return 'politique';
 }
 
+// Pseudo-random reproductible
+let seed = 777;
+function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+
 function parseItem(xml) {
   const get = (tag) => {
     const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
@@ -77,11 +81,11 @@ function parseItem(xml) {
   desc = desc.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   desc = desc.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
   desc = desc.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
-  
+
   let title = get('title');
   title = title.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
-  
+
   return {
     title,
     link:    get('link'),
@@ -109,10 +113,22 @@ async function fetchFeed(feed) {
       if (!item.title || item.title.length < 10) continue;
 
       const text = `${item.title} ${item.description || ''}`;
-      
-      // ★ GÉOLOC PAR SUJET — pas par pays du flux !
+
+      // ★ GÉOLOC PAR SUJET — si un lieu est détecté dans le titre
       const geo = extractGeo(text);
-      if (!geo) continue;  // pas de lieu détecté → on skip
+
+      let lat, lon, geoName;
+      if (geo) {
+        // Lieu trouvé dans le titre → punaise sur le SUJET
+        lat = geo.lat;
+        lon = geo.lon;
+        geoName = geo.name;
+      } else {
+        // Pas de lieu clair → fallback : position aléatoire dans le pays du flux
+        lat = +(feed.lat + (rnd() - 0.5) * feed.r * 1.4).toFixed(3);
+        lon = +(feed.lng + (rnd() - 0.5) * feed.r * 1.4).toFixed(3);
+        geoName = feed.gl;
+      }
 
       const theme = classifyTheme(text);
       const pubDate = item.pubDate ? new Date(item.pubDate).toISOString().slice(0, 10) : '';
@@ -120,15 +136,15 @@ async function fetchFeed(feed) {
       articles.push({
         url:         item.link,
         title:       item.title,
-        source:      item.source || feed.name,
+        source:      item.source || feed.gl,
         description: item.description,
-        lat:         geo.lat,
-        lon:         geo.lon,
-        geoName:     geo.name,
+        lat,
+        lon,
+        geoName,
         theme,
         color:       THEME_COLORS[theme],
         date:        pubDate,
-        dataSource:  'rss',
+        dataSource:  geo ? 'rss-geo' : 'rss-country',
         feedCountry: feed.code,
       });
     }
@@ -142,10 +158,11 @@ async function fetchFeed(feed) {
 
 export async function fetchAllRSS() {
   console.log('[RSS] Chargement de', FEEDS.length, 'flux...');
+  seed = 777; // reset seed pour résultats stables
 
   const results = await Promise.allSettled(FEEDS.map(f => fetchFeed(f)));
   let all = [];
-  let ok = 0;
+  let ok = 0, geoCount = 0;
   for (const r of results) {
     if (r.status === 'fulfilled' && r.value.length > 0) {
       all = all.concat(r.value);
@@ -161,6 +178,7 @@ export async function fetchAllRSS() {
     return true;
   });
 
-  console.log(`[RSS] ✅ ${all.length} articles géolocalisés par sujet (${ok}/${FEEDS.length} flux OK)`);
+  geoCount = all.filter(a => a.dataSource === 'rss-geo').length;
+  console.log(`[RSS] ✅ ${all.length} articles (${geoCount} géolocalisés par sujet, ${all.length - geoCount} par pays source) — ${ok}/${FEEDS.length} flux OK`);
   return all;
 }
