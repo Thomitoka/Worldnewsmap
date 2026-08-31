@@ -369,44 +369,56 @@ return maplibregl$1;
   function loadNews(){
     if(loading)return;loading=true;setSrc('Chargement…');
 
-    // Sélectionner un sous-ensemble de pays pour ne pas dépasser le quota
-    // 6 catégories × 7 pays = 42 requêtes (sur 100/jour)
-    var topCC=['us','gb','fr','de','ru','ua','cn','jp','in','br','il','tr','eg'];
-    var jobs=[];
-    ORDER.forEach(function(theme){
-      var cat=GNEWS_CATS[theme];
-      // 2 pays par thème + 1 mondial = 3 req/thème = 18 req total
-      var subset=topCC.slice(0,2+(Math.floor(rnd()*3)));
-      // requête mondiale
-      jobs.push(
-        fetch('/api/headlines?category='+cat+'&max=10')
-          .then(function(r){return r.json()})
-          .then(function(j){return articlesToPins(j.articles,theme,'us')})
-          .catch(function(){return[]})
-      );
-      // quelques pays
-      subset.forEach(function(cc){
-        jobs.push(
-          fetch('/api/headlines?category='+cat+'&country='+cc+'&max=10')
-            .then(function(r){return r.json()})
-            .then(function(j){return articlesToPins(j.articles,theme,cc)})
-            .catch(function(){return[]})
-        );
-      });
+    // 6 catégories GNews, une requête chacune, séquentielles (1 req/sec rate limit)
+    var CATS=[
+      {theme:'conflit',  cat:'nation',  ccs:['ua','il','ru']},
+      {theme:'politique',cat:'nation',  ccs:['us','gb','fr']},
+      {theme:'economie', cat:'business',ccs:['us','cn','de']},
+      {theme:'climat',   cat:'science', ccs:['us','au','in']},
+      {theme:'societe',  cat:'general', ccs:['fr','br','ng']},
+      {theme:'sport',    cat:'sports',  ccs:['gb','es','jp']}
+    ];
+
+    var allPins=[], qi=0, queries=[];
+    // Construire la liste de requêtes (6 catégories × 1 req chacune avec un pays différent à chaque fois)
+    CATS.forEach(function(c){
+      // Une requête mondiale par catégorie
+      queries.push({theme:c.theme, url:'/api/headlines?category='+c.cat+'&max=10', ccs:c.ccs});
     });
 
-    Promise.all(jobs).then(function(results){
-      loading=false;
-      var all=[];results.forEach(function(r){all=all.concat(r)});
-      if(!all.length){
-        setSrc('Aucun article (vérifier clé API)');
-        showErr('GNews n a retourné aucun article. Vérifie ta clé API dans les variables Render.');
+    function nextQuery(){
+      if(qi>=queries.length){
+        loading=false;
+        if(!allPins.length){
+          setSrc('Aucun article');
+          showErr('GNews n a retourné aucun article. Vérifie ta clé API.');
+          return;
+        }
+        PINS=allPins;
+        rebuildSource();
+        setSrc('GNews · '+allPins.length+' articles');
         return;
       }
-      PINS=all;
-      rebuildSource();
-      setSrc('GNews · '+all.length+' articles');
-    });
+      var q=queries[qi];qi++;
+      fetch(q.url)
+        .then(function(r){return r.json()})
+        .then(function(j){
+          if(j.articles&&j.articles.length){
+            // Répartir les articles sur les pays associés à ce thème
+            var arts=j.articles;
+            for(var i=0;i<arts.length;i++){
+              var cc=q.ccs[i%q.ccs.length];
+              allPins=allPins.concat(articlesToPins([arts[i]],q.theme,cc));
+            }
+          }
+        })
+        .catch(function(e){console.warn('GNews err:',e)})
+        .then(function(){
+          // Délai de 1.3s entre chaque requête pour respecter le rate limit
+          setTimeout(nextQuery, 1300);
+        });
+    }
+    nextQuery();
   }
 
   /* ---- Zone click -> panel ---- */
