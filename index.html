@@ -178,19 +178,27 @@ function toFeatures(pins){return pins.map(function(p,i){return{type:"Feature",id
 function rebuildSource(){features=toFeatures(PINS);try{if(map.getSource("news"))map.getSource("news").setData({type:"FeatureCollection",features:features})}catch(e){}syncPins()}
 
 /* ---- Charger les articles depuis le serveur ---- */
+var loadAttempts=0;
 function loadNews(){
-  $("src").textContent="Chargement\u2026";
+  loadAttempts++;
+  $("src").textContent="Chargement ("+loadAttempts+")\u2026";
   fetch("/api/all").then(function(r){return r.json()}).then(function(data){
-    if(!data.articles||!data.articles.length){
-      showErr("Aucun article charg\u00e9. Le serveur d\u00e9marre peut-\u00eatre encore (GNews met ~10s au 1er chargement).");
-      $("src").textContent="0 articles";
+    if(data.status==="loading"||!data.articles||!data.articles.length){
+      if(loadAttempts<20){
+        $("src").textContent="Serveur charge les articles\u2026 ("+loadAttempts+"/20)";
+        setTimeout(loadNews,3000);
+      }else{
+        showErr("Le serveur n a pas reussi a charger les articles.");
+        $("src").textContent="0 articles";
+      }
       return;
     }
     PINS=data.articles;
     rebuildSource();
-    $("src").textContent="GNews \u00b7 "+PINS.length+" articles";
+    $("src").textContent=PINS.length+" articles \u00b7 "+new Date(data.ts).toLocaleTimeString();
   }).catch(function(e){
-    showErr("Impossible de charger les articles: "+e.message);
+    if(loadAttempts<20){setTimeout(loadNews,3000);return;}
+    showErr("Impossible de charger: "+e.message);
     $("src").textContent="erreur";
   });
 }
