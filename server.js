@@ -78,8 +78,9 @@ function parseRSS(xml) {
     const link = tag('link');
     const pubDate = tag('pubDate');
     const source = tag('source');
+    const desc = tag('description').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
     if (title && title.length > 10) {
-      items.push({ title, url: link, date: pubDate, source: source || '' });
+      items.push({ title, url: link, date: pubDate, source: source || '', description: desc.slice(0, 400) });
     }
   }
   return items;
@@ -123,7 +124,7 @@ async function refreshNews() {
         lat: +(feed.lat + (rnd() - 0.5) * feed.r * 1.4).toFixed(3),
         lng: +(feed.lng + (rnd() - 0.5) * feed.r * 1.4).toFixed(3),
         theme, color: THEMES_COLORS[theme],
-        title: a.title, url: a.url,
+        title: a.title, description: a.description || '', url: a.url,
         source: a.source, sourceCountry: feed.cc.toUpperCase(),
         ts: a.date ? Math.floor(new Date(a.date).getTime() / 1000) : 0,
         idx: Math.floor(rnd() * 1000),
