@@ -649,6 +649,30 @@ body.frise-open .osm-credit { --osm-b: 170px; }
   .sheet[data-state="hidden"] { box-shadow: none; }
   .grab-zone { position: relative; }
 }
+
+/* ---- v22: reading an article without leaving the site ---- */
+.read-more { display: none; margin-top: 10px; height: 34px; padding: 0 16px; border-radius: 17px; border: 0; background: var(--label); color: var(--bg); font: 600 13.5px var(--font); cursor: pointer; }
+.row.open .read-more { display: inline-flex; align-items: center; }
+.lead-more { display: inline-flex; align-items: center; margin-top: 12px; }
+.lead-more[hidden] { display: none; }
+.row .txt.has-snip { cursor: pointer; }
+.reader { position: fixed; z-index: 45; top: calc(var(--top) + env(safe-area-inset-top, 0px)); left: var(--side); right: 0; bottom: 0; display: flex; flex-direction: column; background: var(--bg); border-left: 1px solid var(--line); animation: rdIn .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes rdIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.rd-bar { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 8px; border-bottom: 1px solid var(--line); flex: none; }
+.rd-back { width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--label); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.rd-back:hover { background: var(--hover, rgba(127,127,127,.12)); }
+.rd-back .i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rd-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rd-t b { font: 700 15px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-t span { font: 400 12px var(--font); color: var(--label-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-open { flex: none; font: 600 13px var(--font); color: var(--label); text-decoration: none; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line-2); }
+.rd-hint { flex: none; padding: 6px 16px; font: 400 12px var(--font); color: var(--label-3); border-bottom: 1px solid var(--line); }
+.rd-hint a { color: var(--label); font-weight: 600; text-decoration: none; }
+#rdFrame { flex: 1; width: 100%; border: 0; background: #fff; }
+@media (max-width: 760px) {
+  .reader { top: 0; left: 0; padding-top: env(safe-area-inset-top, 0px); border-left: 0; z-index: 60; }
+  .rd-open span { display: none; }
+}
 </style>
 
 <canvas class="full" id="stars" aria-hidden="true"></canvas>
@@ -694,6 +718,15 @@ body.frise-open .osm-credit { --osm-b: 170px; }
   </div>
   <input id="filtQ" type="search" autocomplete="off" spellcheck="false" hidden>
   <div class="fp-list" id="filtList"></div>
+</div>
+<div class="reader" id="reader" hidden role="dialog" aria-labelledby="rdSrc">
+  <div class="rd-bar">
+    <button class="rd-back" id="rdClose" data-i18n-label="close"><svg viewBox="0 0 24 24" class="i"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="rd-t"><b id="rdSrc"></b><span id="rdNote"></span></div>
+    <a class="rd-open" id="rdOpen" target="_blank" rel="noopener noreferrer"><span data-i18n="rdOpen">Open in a tab</span> ↗</a>
+  </div>
+  <div class="rd-hint"><span data-i18n="rdHint">Page blank?</span> <a id="rdOpen2" target="_blank" rel="noopener noreferrer"><span data-i18n="rdOpen">Open in a tab</span> ↗</a></div>
+  <iframe id="rdFrame" title="Article" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-popups-to-escape-sandbox"></iframe>
 </div>
 <button class="show-panel" id="showPanel" hidden><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg><span data-i18n="showPanel">News</span></button>
 <div class="ctl bottom">
@@ -838,6 +871,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
       <div class="ph-kick"><b class="ph-title" id="pTitle">—</b><span class="ph-sub" id="pMeta"></span><span class="ph-kind" id="pKind" hidden></span></div>
       <h2 class="ph-lead" id="pLead"></h2>
       <p class="ph-sn" id="pLeadSn" hidden></p>
+      <button class="read-more lead-more" id="pLeadMore" hidden data-i18n="readMore">Read more</button>
       <div class="ph-src" id="pLeadSrc"></div>
     </div>
     <div class="mix" id="mixBox"><div class="mix-h" data-i18n="coverage">Coverage</div><div class="cover-bar" id="mixbar"></div><svg class="donut" id="donut" viewBox="0 0 58 58"></svg><div class="mx"><div class="mixkey" id="mixkey"></div><canvas class="spark" id="spark"></canvas></div></div>
@@ -1372,7 +1406,7 @@ const WORDS = {
     tLive: "Live", tLiveLong: "Live · last 24 h", tHour: "Last hour", tToday: "Today", tYesterday: "Yesterday", tWeek: "7 days", tDate: "Date…", tFine: "Fine-tune",
     secTop: "Top stories", secTopSub: "Where the world is talking", secWire: "Wire", backFeed: "Back",
     prevPlace: "Previous place", nextPlace: "Next place", placeOf: "{i} / {n} · most talked-about places", placeOther: "Next: the most talked-about places",
-    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", readTranslated: "Read it translated", readOriginal: "Original", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
+    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", readTranslated: "Read it translated", readOriginal: "Original", readMore: "Read more", rdOpen: "Open in a tab", rdHint: "Page blank? Some newspapers don't allow being shown inside another site:", rdTr: "Translated by Google Translate from the newspaper's own page", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
     savedEmptyText: "Follow a place or bookmark an article: it will show up here.", styleNews: "Light", styleNewsDark: "Dark", updatedAt: "Updated {t}", backLive: "Back to live", live: "Live", prevMonth: "Previous month", nextMonth: "Next month",
     archiveNote: "Past days come from the daily archive (last 14 days).", noArchive: "Only the last 24 hours are available for now.", loadingDay: "Loading the day…", dayFail: "This day couldn't be loaded.",
     clearTopics: "Clear", resetFilters: "Reset filters", nothingHere: "Nothing reported here — try a busier spot", noPlace: "No place found. The map shows the headlines that match.",
@@ -1406,7 +1440,7 @@ const WORDS = {
     tLive: "En direct", tLiveLong: "En direct · 24 dernières heures", tHour: "Dernière heure", tToday: "Aujourd’hui", tYesterday: "Hier", tWeek: "7 jours", tDate: "Date…", tFine: "Régler finement",
     secTop: "À la une", secTopSub: "Les lieux dont on parle le plus", secWire: "Dépêches", backFeed: "Retour",
     prevPlace: "Lieu précédent", nextPlace: "Lieu suivant", placeOf: "{i} / {n} · les lieux dont on parle le plus", placeOther: "Ensuite : les lieux dont on parle le plus",
-    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", readTranslated: "Lire l’article traduit", readOriginal: "Original", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
+    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", readTranslated: "Lire l’article traduit", readOriginal: "Original", readMore: "Lire la suite", rdOpen: "Ouvrir dans un onglet", rdHint: "Page blanche ? Certains journaux refusent d’être affichés dans un autre site :", rdTr: "Traduit par Google Traduction depuis la page du journal", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
     savedEmptyText: "Suis un lieu ou garde un article : il apparaîtra ici.", styleNews: "Clair", styleNewsDark: "Sombre", updatedAt: "Mis à jour à {t}", backLive: "Revenir au direct", live: "Direct", prevMonth: "Mois précédent", nextMonth: "Mois suivant",
     archiveNote: "Les jours passés viennent de l'archive quotidienne (14 derniers jours).", noArchive: "Pour l'instant, seules les dernières 24 heures sont disponibles.", loadingDay: "Chargement du jour…", dayFail: "Ce jour n'a pas pu être chargé.",
     clearTopics: "Effacer", resetFilters: "Réinitialiser les filtres", nothingHere: "Rien de signalé ici — essaie un endroit plus actif", noPlace: "Aucun lieu trouvé. La carte montre les titres correspondants.",
@@ -2433,14 +2467,9 @@ function fillFront() {
     const url = safeUrl(it.u);
     src.replaceChildren();
     const s1 = [it.s && it.s !== "example" ? it.s : "", ago(it.ts), shownTranslated(it) ? trFromLabel(it.l) : ""].filter(Boolean).join(" · ");
-    if (url) {
-      const tu = trArticleUrl(it);
-      const a = el("a", null, (tu ? t("readOriginal") : t("readArticle")) + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-      src.append(document.createTextNode(s1 + " · "));
-      if (tu) { const b = el("a", "tr-read", t("readTranslated") + " ↗"); b.href = tu; b.target = "_blank"; b.rel = "noopener noreferrer"; src.append(b, document.createTextNode(" · ")); }
-      src.append(a);
-    }
-    else src.textContent = s1;
+    src.textContent = s1;
+    $("pLeadMore").hidden = !url;
+    $("pLeadMore").onclick = () => openReader(it);
   }
   const n = HOT_ALL.length, h = zone && zone.hot;
   $("pNav").hidden = !zone || zone.reading || !n;
@@ -2606,23 +2635,19 @@ function card(x) {
   const url = safeUrl(it.u), title = trTitle(it);
   const row = el("div", "row news" + (trPending(it) ? " tr-wait" : "") + (zone && !zone.reading && it.idx != null && it.idx === zone.focusIdx ? " focus" : ""));
   const sn = trSnip(it);
-  const main = url && !sn ? el("a", "txt") : el("div", "txt");
-  if (url && !sn) { main.href = url; main.target = "_blank"; main.rel = "noopener noreferrer"; }
+  // a tap opens the article in place: the newspaper's summary, then "Read more" in the reader
+  const main = el("div", "txt");
   main.append(srcLine(it), el("div", "t", title));
-  if (sn) {
-    main.append(el("div", "snip", sn));
-    main.classList.add("has-snip"); main.tabIndex = 0; main.setAttribute("role", "button"); main.setAttribute("aria-expanded", "false");
-    if (url) {
-      const links = el("div", "more-row");
-      const tu = trArticleUrl(it);
-      if (tu) { const b = el("a", "more tr-read", t("readTranslated") + " ↗"); b.href = tu; b.target = "_blank"; b.rel = "noopener noreferrer"; b.onclick = e => e.stopPropagation(); links.append(b); }
-      const more = el("a", "more", t("readOn", { s: it.s && it.s !== "example" ? it.s : t("source") }) + " ↗"); more.href = url; more.target = "_blank"; more.rel = "noopener noreferrer"; more.onclick = e => e.stopPropagation();
-      links.append(more); main.append(links);
-    }
-    const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); };
-    main.onclick = e => { if (e.target.closest("a")) return; flip(); };
-    main.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+  if (sn) main.append(el("div", "snip", sn));
+  main.classList.add("has-snip"); main.tabIndex = 0; main.setAttribute("role", "button"); main.setAttribute("aria-expanded", "false");
+  if (url) {
+    const more = el("button", "read-more", t("readMore"));
+    more.onclick = e => { e.stopPropagation(); openReader(it); };
+    main.append(more);
   }
+  const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); };
+  main.onclick = e => { if (e.target.closest("a, button")) return; flip(); };
+  main.onkeydown = e => { if (e.target === main && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
   const place = (it.p || "?") + (it.pr === 0 ? " " + t("country") : "") + (it.l && it.l !== "en" ? " · " + it.l.toUpperCase() : "");
   main.append(el("div", "s", place));
   const bm = el("button", "bm"); bm.setAttribute("aria-pressed", String(isSaved(it))); bm.title = t("bookmark"); bm.setAttribute("aria-label", t("bookmark"));
@@ -2687,7 +2712,15 @@ function trTitle(it, queue = true) {
 function trArticleUrl(it) {
   const u = safeUrl(it.u), iso = LANG_ISO[S.lang];
   if (!u || !iso || !it.l || it.l === iso || /news\.google\./.test(u)) return "";
-  return "https://translate.google.com/translate?sl=auto&tl=" + iso + "&hl=" + iso + "&u=" + encodeURIComponent(u);
+  try {
+    const x = new URL(u);
+    if (!/^[a-z0-9.-]+$/i.test(x.hostname)) throw 0;
+    const host = x.hostname.replace(/-/g, "--").replace(/\./g, "-") + ".translate.goog";
+    const q = new URLSearchParams(x.search); q.set("_x_tr_sl", "auto"); q.set("_x_tr_tl", iso); q.set("_x_tr_hl", iso); q.set("_x_tr_pto", "wapp");
+    return "https://" + host + x.pathname + "?" + q.toString() + x.hash;
+  } catch (e) {
+    return "https://translate.google.com/translate?sl=auto&tl=" + iso + "&hl=" + iso + "&u=" + encodeURIComponent(u);
+  }
 }
 function trSnip(it, queue = true) {
   if (!it.sn || !trWanted(it)) return it.sn;
@@ -3617,6 +3650,29 @@ function appendArticles(add) {
   N = A.length; allocArrays(N, from); fillArrays(from);
   applyFilter();
 }
+
+/* ======================================================================= */
+/* Reader: the article opens inside the site (the newspaper's own page,    */
+/* translated by Google Translate when it is in another language).         */
+/* ======================================================================= */
+function openReader(it) {
+  const orig = safeUrl(it.u);
+  if (!orig) return;
+  const tu = trArticleUrl(it), src = tu || orig;
+  $("rdSrc").textContent = it.s && it.s !== "example" ? it.s : new URL(orig).hostname.replace(/^www\./, "");
+  $("rdNote").textContent = tu ? t("rdTr") : trTitle(it, false);
+  for (const id of ["rdOpen", "rdOpen2"]) $(id).href = src;
+  $("rdFrame").src = src;
+  $("reader").hidden = false;
+  setTimeout(() => $("rdClose").focus({ preventScroll: true }), 50);
+}
+function closeReader() {
+  if ($("reader").hidden) return;
+  $("reader").hidden = true;
+  $("rdFrame").src = "about:blank";
+}
+$("rdClose").onclick = closeReader;
+window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("reader").hidden) { e.stopPropagation(); closeReader(); } }, true);
 
 
 
