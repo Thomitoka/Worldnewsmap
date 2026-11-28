@@ -1,0 +1,24 @@
+# World News Map
+
+Carte du monde de l'actualité : chaque article est placé là où l'histoire se passe.
+
+## Comment ça marche
+
+- **`pipeline/collect.py`** — toutes les heures, récupère les articles de GDELT (toutes les 15 min) et de Google News (≈ 1 400 fils, dont la presse locale ville par ville), les place sur la carte et les classe par thème.
+- **`pipeline/translate.py`** — traduit les titres en français et en anglais avec Argos Translate (open source, hors ligne, gratuit). Seuls les nouveaux titres sont traduits à chaque passage.
+- **`web/`** — le site (une seule page `index.html` + fonds de carte et noms de lieux).
+- **`.github/workflows/collect.yml`** — le robot GitHub qui fait tout ça toutes les heures et publie site + données sur la branche `gh-pages`.
+
+## Mise en route (une seule fois)
+
+1. **Settings → Actions → General** : vérifier que les Actions sont autorisées, et en bas « Workflow permissions » → **Read and write permissions**.
+2. **Actions → Collect news → Run workflow** pour lancer la première collecte (elle reconstruit la dernière semaine : compter 1 h à 1 h 30).
+3. **Settings → Pages** : Source « Deploy from a branch », branche **`gh-pages`**, dossier `/ (root)`.
+4. Le site est en ligne sur `https://thomitoka.github.io/Worldnewsmap/` et se met à jour tout seul toutes les heures.
+
+## À savoir
+
+- **Dépôt privé** : GitHub Pages n'est gratuit que pour les dépôts publics, et les Actions d'un dépôt privé sont limitées à 2 000 min/mois (une collecte horaire en consomme ≈ 7 000). En dépôt **public**, tout est gratuit et illimité.
+- **Poids** : ≈ 200 Mo de données par mise à jour (24 h complètes + 7 jours). Pour une grosse audience, passer les données sur un stockage dédié (Cloudflare R2, gratuit jusqu'à 10 Go).
+- **Carte des rues** (zoom très proche) : tuiles OpenStreetMap. Leurs serveurs gratuits ne sont pas faits pour une app à fort trafic : prévoir un fournisseur (MapTiler, Stadia…) avant le lancement public, à régler via `window.WNM_CONFIG = { streetTiles: "https://…/{z}/{x}/{y}.png" }` dans `index.html`.
+- **Crédits** : GDELT Project, Google News, GeoNames (CC BY 4.0), Argos Translate / OPUS-MT (CC BY 4.0), OpenStreetMap (ODbL).
