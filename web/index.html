@@ -194,6 +194,8 @@ button.row:hover, .row.news:hover { background: var(--hover); }
 .row .more { display: none; margin-top: 8px; font: 600 13px var(--font); color: var(--label); text-decoration: none; }
 .row .more:hover { text-decoration: underline; }
 .row.open .more { display: inline-block; }
+.row .more-row { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.row .more.tr-read, .ph-src a.tr-read { color: var(--tint, var(--label)); }
 .row .snip { margin-top: 4px; font: 400 13.5px/1.45 var(--font); color: var(--label-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .row .end { flex: none; display: flex; align-items: center; gap: 6px; align-self: center; font: 600 13px var(--font); color: var(--label-2); font-variant-numeric: tabular-nums; }
 .row .end svg { width: 7px; height: 12px; color: var(--label-3); }
@@ -1370,7 +1372,7 @@ const WORDS = {
     tLive: "Live", tLiveLong: "Live · last 24 h", tHour: "Last hour", tToday: "Today", tYesterday: "Yesterday", tWeek: "7 days", tDate: "Date…", tFine: "Fine-tune",
     secTop: "Top stories", secTopSub: "Where the world is talking", secWire: "Wire", backFeed: "Back",
     prevPlace: "Previous place", nextPlace: "Next place", placeOf: "{i} / {n} · most talked-about places", placeOther: "Next: the most talked-about places",
-    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
+    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", readTranslated: "Read it translated", readOriginal: "Original", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
     savedEmptyText: "Follow a place or bookmark an article: it will show up here.", styleNews: "Light", styleNewsDark: "Dark", updatedAt: "Updated {t}", backLive: "Back to live", live: "Live", prevMonth: "Previous month", nextMonth: "Next month",
     archiveNote: "Past days come from the daily archive (last 14 days).", noArchive: "Only the last 24 hours are available for now.", loadingDay: "Loading the day…", dayFail: "This day couldn't be loaded.",
     clearTopics: "Clear", resetFilters: "Reset filters", nothingHere: "Nothing reported here — try a busier spot", noPlace: "No place found. The map shows the headlines that match.",
@@ -1404,7 +1406,7 @@ const WORDS = {
     tLive: "En direct", tLiveLong: "En direct · 24 dernières heures", tHour: "Dernière heure", tToday: "Aujourd’hui", tYesterday: "Hier", tWeek: "7 jours", tDate: "Date…", tFine: "Régler finement",
     secTop: "À la une", secTopSub: "Les lieux dont on parle le plus", secWire: "Dépêches", backFeed: "Retour",
     prevPlace: "Lieu précédent", nextPlace: "Lieu suivant", placeOf: "{i} / {n} · les lieux dont on parle le plus", placeOther: "Ensuite : les lieux dont on parle le plus",
-    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
+    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", readTranslated: "Lire l’article traduit", readOriginal: "Original", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
     savedEmptyText: "Suis un lieu ou garde un article : il apparaîtra ici.", styleNews: "Clair", styleNewsDark: "Sombre", updatedAt: "Mis à jour à {t}", backLive: "Revenir au direct", live: "Direct", prevMonth: "Mois précédent", nextMonth: "Mois suivant",
     archiveNote: "Les jours passés viennent de l'archive quotidienne (14 derniers jours).", noArchive: "Pour l'instant, seules les dernières 24 heures sont disponibles.", loadingDay: "Chargement du jour…", dayFail: "Ce jour n'a pas pu être chargé.",
     clearTopics: "Effacer", resetFilters: "Réinitialiser les filtres", nothingHere: "Rien de signalé ici — essaie un endroit plus actif", noPlace: "Aucun lieu trouvé. La carte montre les titres correspondants.",
@@ -2431,7 +2433,13 @@ function fillFront() {
     const url = safeUrl(it.u);
     src.replaceChildren();
     const s1 = [it.s && it.s !== "example" ? it.s : "", ago(it.ts), shownTranslated(it) ? trFromLabel(it.l) : ""].filter(Boolean).join(" · ");
-    if (url) { const a = el("a", null, t("readArticle") + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; src.append(document.createTextNode(s1 + " · "), a); }
+    if (url) {
+      const tu = trArticleUrl(it);
+      const a = el("a", null, (tu ? t("readOriginal") : t("readArticle")) + " ↗"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      src.append(document.createTextNode(s1 + " · "));
+      if (tu) { const b = el("a", "tr-read", t("readTranslated") + " ↗"); b.href = tu; b.target = "_blank"; b.rel = "noopener noreferrer"; src.append(b, document.createTextNode(" · ")); }
+      src.append(a);
+    }
     else src.textContent = s1;
   }
   const n = HOT_ALL.length, h = zone && zone.hot;
@@ -2604,7 +2612,13 @@ function card(x) {
   if (sn) {
     main.append(el("div", "snip", sn));
     main.classList.add("has-snip"); main.tabIndex = 0; main.setAttribute("role", "button"); main.setAttribute("aria-expanded", "false");
-    if (url) { const more = el("a", "more", t("readOn", { s: it.s && it.s !== "example" ? it.s : t("source") }) + " ↗"); more.href = url; more.target = "_blank"; more.rel = "noopener noreferrer"; more.onclick = e => e.stopPropagation(); main.append(more); }
+    if (url) {
+      const links = el("div", "more-row");
+      const tu = trArticleUrl(it);
+      if (tu) { const b = el("a", "more tr-read", t("readTranslated") + " ↗"); b.href = tu; b.target = "_blank"; b.rel = "noopener noreferrer"; b.onclick = e => e.stopPropagation(); links.append(b); }
+      const more = el("a", "more", t("readOn", { s: it.s && it.s !== "example" ? it.s : t("source") }) + " ↗"); more.href = url; more.target = "_blank"; more.rel = "noopener noreferrer"; more.onclick = e => e.stopPropagation();
+      links.append(more); main.append(links);
+    }
     const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); };
     main.onclick = e => { if (e.target.closest("a")) return; flip(); };
     main.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
@@ -2668,6 +2682,12 @@ function trTitle(it, queue = true) {
   if (PRE_STATE[LANG_ISO[S.lang]] === "loading" || (sample === false && !BT.ok)) return it.t;
   if (queue && !TRIED.has(k)) { TRQ.delete(k); TRQ.set(k, { t: it.t, s: it.sn ? it.sn.slice(0, 320) : "", l: it.l }); scheduleTr(); }
   return it.t;
+}
+// the whole article, on the newspaper's own page, translated by Google Translate (publisher's page, ads and all)
+function trArticleUrl(it) {
+  const u = safeUrl(it.u), iso = LANG_ISO[S.lang];
+  if (!u || !iso || !it.l || it.l === iso || /news\.google\./.test(u)) return "";
+  return "https://translate.google.com/translate?sl=auto&tl=" + iso + "&hl=" + iso + "&u=" + encodeURIComponent(u);
 }
 function trSnip(it, queue = true) {
   if (!it.sn || !trWanted(it)) return it.sn;
