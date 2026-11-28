@@ -603,6 +603,50 @@ body.frise-open .osm-credit { --osm-b: 170px; }
   #place { position: relative; }
   .ph-kick { padding-right: 126px; min-height: 40px; }
 }
+
+/* ---- v22: filters, hideable panel ---- */
+.filt-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-left: 8px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg); color: var(--label); font: 600 13px var(--font); box-shadow: var(--shadow); cursor: pointer; vertical-align: top; }
+.filt-btn .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.filt-btn.on { background: var(--label); color: var(--bg); border-color: var(--label); }
+.filt-btn b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent, #e5484d); color: #fff; font: 700 11px/18px var(--font); text-align: center; }
+.maptools { display: flex; align-items: flex-start; }
+.filt-panel { position: fixed; z-index: 40; top: calc(var(--top) + env(safe-area-inset-top, 0px) + 58px); left: calc(var(--side) + 18px); width: 340px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - var(--top) - 180px)); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.18); overflow: hidden; }
+.fp-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px 16px; }
+.fp-head b { flex: 1; font: 700 15px var(--font); }
+.fp-tabs { display: flex; gap: 6px; padding: 0 12px 10px; }
+.fp-tabs button { flex: 1; height: 32px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent; color: var(--label-2); font: 600 12.5px var(--font); cursor: pointer; }
+.fp-tabs button[aria-pressed="true"] { background: var(--label); color: var(--bg); border-color: var(--label); }
+.fp-tabs i { font-style: normal; opacity: .75; }
+#filtQ { margin: 0 12px 8px; height: 36px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-2, transparent); color: var(--label); padding: 0 12px; font: 400 14px var(--font); }
+.fp-list { overflow-y: auto; padding: 2px 6px 10px; overscroll-behavior: contain; }
+.frow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--label); font: 500 14px var(--font); text-align: left; cursor: pointer; }
+.frow:hover { background: var(--hover, rgba(127,127,127,.1)); }
+.frow .fbox { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.6px solid var(--c, var(--label-3)); background: transparent; }
+.frow.on .fbox { background: var(--c, var(--label)); border-color: var(--c, var(--label)); box-shadow: inset 0 0 0 2.5px var(--bg); }
+.frow .fl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .fc { color: var(--label-3); font: 500 12.5px var(--font); font-variant-numeric: tabular-nums; }
+.fempty { padding: 18px 12px; color: var(--label-3); font: 400 14px var(--font); }
+.panel-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-right: 4px; border: 0; border-radius: 9px; background: transparent; color: var(--label); cursor: pointer; flex: none; }
+.panel-btn:hover { background: var(--hover, rgba(127,127,127,.12)); }
+.panel-btn .i, .show-panel .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.panel-btn[aria-pressed="false"] { background: var(--hover, rgba(127,127,127,.12)); }
+:root.panel-off { --side: 0px; }
+:root.panel-off .sheet { left: -442px; width: 440px; }
+.sheet { transition: left .28s cubic-bezier(.2,.8,.2,1); }
+.show-panel { position: fixed; z-index: 21; left: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 116px); display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 13px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--bg); color: var(--label); font: 600 14px var(--font); box-shadow: 0 6px 20px rgba(0,0,0,.16); cursor: pointer; }
+.sheet-hide { display: none; }
+@media (max-width: 760px) {
+  .maptools { display: flex !important; top: calc(var(--top) + env(safe-area-inset-top, 0px) + 10px); left: 12px; }
+  .maptools .seg { display: none; }
+  .filt-btn { margin-left: 0; height: 36px; }
+  .filt-panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; max-height: 78vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .panel-btn { display: none; }
+  .show-panel { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  .sheet-hide { display: inline-flex; position: absolute; right: 8px; top: -4px; width: 38px; height: 34px; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--label-3); }
+  .sheet-hide .i { width: 13px; height: 13px; fill: none; stroke: currentColor; }
+  .sheet[data-state="hidden"] { box-shadow: none; }
+  .grab-zone { position: relative; }
+}
 </style>
 
 <canvas class="full" id="stars" aria-hidden="true"></canvas>
@@ -610,6 +654,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
 <canvas class="full" id="map" aria-label="Globe of world news. Drag to turn, scroll or pinch to zoom, click a place to read what is happening there."></canvas>
 
 <header class="topbar" id="topbar">
+  <button class="panel-btn" id="panelBtn" aria-pressed="true" data-i18n-label="panelToggle"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
   <div class="brand"><span class="logo-dot"></span><span class="wordmark">WORLDNEWSMAP</span><span class="badge" id="exBadge" hidden data-i18n="exampleShort">Example</span></div>
   <div class="search" id="searchBox">
     <svg viewBox="0 0 24 24" class="i" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
@@ -635,7 +680,20 @@ body.frise-open .osm-credit { --osm-b: 170px; }
   </div>
 </div>
 <div class="brandchip glass" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".5"/><circle cx="8.4" cy="8.8" r="2.7" fill="currentColor"/></svg><span class="wordmark">WorldNews<em>Map</em></span><span class="badge" id="exBadge2" hidden data-i18n="exampleShort">Example</span></div>
-<div class="maptools"><div class="seg" role="group" id="dispQuick"><button data-v="dots" data-i18n="dots">Dots</button><button data-v="heat" data-i18n="heat">Density</button><button data-v="pins" data-i18n="pins">Pins</button></div></div>
+<div class="maptools"><div class="seg" role="group" id="dispQuick"><button data-v="dots" data-i18n="dots">Dots</button><button data-v="pins" data-i18n="pins">Pins</button></div>
+  <button class="filt-btn" id="filtBtn" aria-expanded="false" aria-controls="filtPanel"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span data-i18n="filters">Filters</span><b id="filtN" hidden></b></button>
+</div>
+<div class="filt-panel" id="filtPanel" hidden role="dialog" aria-labelledby="filtTitle">
+  <div class="fp-head"><b id="filtTitle" data-i18n="filters">Filters</b><button class="linkbtn" id="filtReset" hidden data-i18n="fReset">Clear all</button><button class="xbtn" id="filtClose" data-i18n-label="close"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M2 2l8 8M10 2 2 10"/></svg></button></div>
+  <div class="fp-tabs" id="filtTabs" role="group">
+    <button data-t="cat"><span data-i18n="fThemes">Topics</span> <i id="fnCat"></i></button>
+    <button data-t="cc"><span data-i18n="fCountries">Countries</span> <i id="fnCc"></i></button>
+    <button data-t="src"><span data-i18n="fSources">Sources</span> <i id="fnSrc"></i></button>
+  </div>
+  <input id="filtQ" type="search" autocomplete="off" spellcheck="false" hidden>
+  <div class="fp-list" id="filtList"></div>
+</div>
+<button class="show-panel" id="showPanel" hidden><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg><span data-i18n="showPanel">News</span></button>
 <div class="ctl bottom">
   <div class="legend glass" id="heatLegend" hidden><span data-i18n="less">Less</span><i></i><span data-i18n="more">More</span></div>
   <div class="scalebar glass" id="scale"><span id="scaleTxt"></span><i id="scaleBar"></i></div>
@@ -666,14 +724,13 @@ body.frise-open .osm-credit { --osm-b: 170px; }
 
   <h4 data-i18n="newsOnMap">News on the map</h4>
   <div class="group">
-    <div class="prow"><div class="seg" role="group" id="dispSeg"><button data-v="pins" data-i18n="pins">Pins</button><button data-v="dots" data-i18n="dots">Dots</button><button data-v="heat" data-i18n="heat">Heat</button></div></div>
+    <div class="prow"><div class="seg" role="group" id="dispSeg"><button data-v="pins" data-i18n="pins">Pins</button><button data-v="dots" data-i18n="dots">Dots</button></div></div>
     <div class="prow"><span data-i18n="size">Size</span><input type="range" id="pinScale" min="0.7" max="1.6" step="0.05"></div>
     <div class="prow"><span data-i18n="counts">Article counts</span><button class="switch" id="swCounts" role="switch"></button></div>
   </div>
 
   <h4 data-i18n="language">Language</h4>
   <div class="group">
-    <div class="prow"><div class="seg" role="group" id="uiLang"><button data-v="en">English</button><button data-v="fr">Français</button></div></div>
     <div class="prow"><label for="lang" data-i18n="translateInto">Translate articles into</label>
       <select id="lang">
         <option value="French">Français</option><option value="English">English</option><option value="Spanish">Español</option>
@@ -706,7 +763,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
 
 
 <aside class="sheet" id="sheet">
-  <div class="grab-zone" id="grab"><div class="grab"></div></div>
+  <div class="grab-zone" id="grab"><div class="grab"></div><button class="sheet-hide" id="sheetHide" data-i18n-label="hidePanel"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M2 4l4 4 4-4"/></svg></button></div>
   <span hidden><span id="rdLine"></span><span id="rdTag"></span></span>
       <div id="slotTime">
 <div class="timebar" id="timebar">
@@ -842,7 +899,7 @@ const S = {
   sel: null,                          // {lon, lat, radiusKm}
 };
 let W = 0, H = 0, DPR = 1, BASE = 300, CX = 0, CY = 0;
-const SIDE = 440, RIGHT = 0, BOTTOM = 96, TOP = 52, PEEK = 190;      // desktop sidebar width; phone sheet height when lowered
+let SIDE = 440, RIGHT = 0, BOTTOM = 96, TOP = 52, PEEK = 190;      // desktop sidebar width; phone sheet height when lowered
 let dirty = true, lastInteract = performance.now();
 const $ = id => document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d");
@@ -903,7 +960,7 @@ function prepCountries(topo, merged) {
     // split countries into their separate landmasses so off-screen islands are skipped
     const polys = f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : f.geometry.type === "Polygon" ? [f.geometry.coordinates] : [];
     for (const coords of polys) {
-      const part = { type: "Feature", geometry: { type: "Polygon", coordinates: coords }, ci: fi + 1 };
+      const part = { type: "Feature", geometry: { type: "Polygon", coordinates: coords }, ci: fi + 1, id: f.id, name: f.properties && f.properties.name };
       const c = d3.geoCentroid(part), b = d3.geoBounds(part);
       let r = 0;
       for (const q of [[b[0][0], b[0][1]], [b[1][0], b[0][1]], [b[0][0], b[1][1]], [b[1][0], b[1][1]]]) r = Math.max(r, d3.geoDistance(c, q));
@@ -947,61 +1004,6 @@ function maskAt(lat, lon) {
   const x = Math.floor(((((lon + 180) % 360) + 360) % 360) / 360 * MASK.w), y = Math.floor((90 - lat) / 180 * MASK.h);
   return y < 0 || y >= MASK.h ? 0 : MASK.data[y * MASK.w + x];
 }
-function prepArticles(raw) {
-  // Stack pins that share a point (country- or city-level) in a golden-angle spiral, like
-  // real pins pushed in next to each other.
-  const groups = new Map();
-  A = raw.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
-  A.forEach((a, i) => {
-    a.ci = CAT_INDEX[a.c] ?? CAT_INDEX.general; a.i = i;
-    const key = a.lat.toFixed(2) + "," + a.lon.toFixed(2);
-    const g = groups.get(key); if (g) g.push(i); else groups.set(key, [i]);
-  });
-  const step = [0.32, 0.09, 0.022, 0.006];         // spiral spacing in degrees by precision
-  for (const idx of groups.values()) {
-    if (idx.length < 2) continue;
-    idx.sort((x, y) => A[y].ts - A[x].ts);
-    const a0 = A[idx[0]], onLand = MASK.data && a0.pr <= 1;
-    const home = onLand ? maskAt(a0.lat, a0.lon) : 0;   // the country under the point (0: it is in the sea)
-    let slot = 0;
-    idx.forEach((i, n) => {
-      const a = A[i], s = step[a.pr] ?? 0.05, maxR = [1.6, 0.45, 0.045, 0.012][a.pr] ?? 0.05, cl = Math.max(0.2, Math.cos(a.lat * Math.PI / 180));
-      delete a.plat; delete a.plon;
-      if (!onLand) {
-        if (n === 0) return;
-        const r = Math.min(s * Math.sqrt(n), maxR * Math.sqrt(n / idx.length)), t = n * 2.39996;
-        a.plat = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t)));
-        a.plon = a.lon + (r * Math.cos(t)) / cl;
-        return;
-      }
-      // walk out along the spiral to the next spot on the same country (any land for a point at sea)
-      for (let tries = 0; tries < 48; tries++, slot++) {
-        const r = slot === 0 ? 0 : Math.min(s * Math.sqrt(slot), maxR * 2.2, maxR * 1.25 * Math.sqrt(slot / idx.length) + s * 0.5), t = slot * 2.39996;
-        const la = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))), lo = a.lon + (r * Math.cos(t)) / cl;
-        const c = maskAt(la, lo);
-        if (home ? c === home : c > 0) { if (r) { a.plat = la; a.plon = lo; } slot++; return; }
-      }
-      // a small country, or no land in reach: a tight pile on the point itself
-      const r = 0.02 * Math.sqrt(n), t = n * 2.39996;
-      a.plat = a.lat + r * Math.sin(t); a.plon = a.lon + (r * Math.cos(t)) / cl;
-    });
-  }
-  N = A.length;
-  PX = new Float32Array(N); PY = new Float32Array(N); PZ = new Float32Array(N);
-  PLON = new Float32Array(N); PLAT = new Float32Array(N); PCAT = new Uint8Array(N); LEAN = new Uint8Array(N); VIS = new Uint8Array(N);
-  PLR = new Float64Array(N); PSL = new Float64Array(N); PCL = new Float64Array(N); OX = new Float32Array(N); OY = new Float32Array(N); OZ = new Float32Array(N);
-  const rad = Math.PI / 180;
-  A.forEach((a, i) => {
-    const lo = a.plon ?? a.lon, la = a.plat ?? a.lat;
-    PLON[i] = lo; PLAT[i] = la; PCAT[i] = a.ci; LEAN[i] = (i * 2654435761 >>> 0) % 3;
-    PX[i] = Math.cos(la * rad) * Math.cos(lo * rad); PY[i] = Math.cos(la * rad) * Math.sin(lo * rad); PZ[i] = Math.sin(la * rad);
-    PLR[i] = lo * rad; PSL[i] = Math.sin(la * rad); PCL[i] = Math.cos(la * rad);
-    OX[i] = Math.cos(a.lat * rad) * Math.cos(a.lon * rad); OY[i] = Math.cos(a.lat * rad) * Math.sin(a.lon * rad); OZ[i] = Math.sin(a.lat * rad);
-  });
-  applyFilter();
-}
-
-
 /* ======================================================================= */
 /* Projection                                                               */
 /* ======================================================================= */
@@ -1096,58 +1098,6 @@ function fastProject(lonR, sinL, cosL, out) {
   out[1] = VP.cy - VP.s * (0.5 * Math.log((1 + sinL) / (1 - sinL)) - VP.yc);
   return true;
 }
-
-/* ---- piles: pins that would overlap on screen are grouped per cell; each cell shows a
-   representative heap (theme mix kept) and its article count. Cached per zoom step. ---- */
-const PILE_CELL_PX = 34;
-let pileCache = { key: "", cells: [] };
-function pxPerDegAt(k) { return S.proj === "globe" ? BASE * k * RAD : Math.max(W, H * 1.1) / (2 * Math.PI) * k * 1.15 * RAD; }
-function piles() {
-  const step = Math.round(Math.log2(S.k) * 2) / 2;          // half-octave zoom steps
-  const key = step + "|" + S.proj + "|" + filterVersion + "|" + Math.round(BASE);
-  if (pileCache.key === key) return pileCache.cells;
-  if (MOVING && pileCache.cells && pileCache.fv === filterVersion && pileCache.proj === S.proj) return pileCache.cells;
-  const cellDeg = PILE_CELL_PX / pxPerDegAt(Math.pow(2, step));
-  const map = new Map();
-  for (let i = 0; i < N; i++) {
-    if (!VIS[i]) continue;
-    const row = Math.floor((PLAT[i] + 90) / cellDeg);
-    const midLat = -90 + (row + 0.5) * cellDeg;
-    const lonDeg = cellDeg / Math.max(0.2, Math.cos(midLat * RAD));
-    const col = Math.floor((PLON[i] + 180) / lonDeg);
-    const k = row * 1e6 + col;
-    let c = map.get(k);
-    if (!c) { c = { m: [], x: 0, y: 0, z: 0 }; map.set(k, c); }
-    c.m.push(i); c.x += PX[i]; c.y += PY[i]; c.z += PZ[i];
-  }
-  const cells = [];
-  for (const c of map.values()) {
-    const n = c.m.length, len = Math.hypot(c.x, c.y, c.z) || 1;
-    const sinL = c.z / len, cosL = Math.sqrt(Math.max(0, 1 - sinL * sinL)), lonR = Math.atan2(c.y, c.x);
-    c.m.sort((a, b) => A[b].ts - A[a].ts);
-    let reps = c.m;
-    if (n > 3) {
-      // representatives in proportion to the themes present (largest remainder), newest first
-      const want = pileSize(n), byCat = new Map();
-      for (const i of c.m) { const ci = PCAT[i]; if (!byCat.has(ci)) byCat.set(ci, []); byCat.get(ci).push(i); }
-      const alloc = [...byCat.entries()].map(([ci, list]) => ({ list, exact: want * list.length / n }));
-      alloc.forEach(a => { a.take = Math.floor(a.exact); });
-      let left = want - alloc.reduce((t, a) => t + a.take, 0);
-      alloc.sort((x, y) => (y.exact - y.take) - (x.exact - x.take));
-      for (const a of alloc) { if (left <= 0) break; a.take++; left--; }
-      reps = [];
-      const queues = alloc.map(a => a.list.slice(0, a.take));
-      let added = true;
-      while (added) { added = false; for (const q of queues) if (q.length) { reps.push(q.shift()); added = true; } }
-    }
-    const tally = new Map(); let dom = 0, best = -1;
-    for (const i of c.m) { const v = (tally.get(PCAT[i]) || 0) + 1; tally.set(PCAT[i], v); if (v > best) { best = v; dom = PCAT[i]; } }
-    cells.push({ n, lonR, sinL, cosL, reps, all: c.m, dom, share: best / n });
-  }
-  pileCache = { key, cells, fv: filterVersion, proj: S.proj };
-  return cells;
-}
-function pileSize(n) { return Math.min(n, Math.round(2 + 2.6 * Math.log2(n))); }
 
 let screenPins = [];   // [x, y, articleIndex, pileCount] of the last frame, for hover / hit tests
 const _pt = [0, 0];
@@ -1245,90 +1195,6 @@ function drawCities(C) {
     ctx.fillStyle = C.label; ctx.fillText(c[0], x + 5, y);
     if (++n > 120) break;
   }
-}
-
-function drawPins(moving, C) {
-  screenPins = [];
-  if (!S.pins || !N) return;
-  const size = pinSize(), out = [];
-  const spread = size * 0.62;
-  const counts = [];
-  // first pass: which heaps are on screen, and how many pins they would need
-  const onScreen = [];
-  let wanted = 0;
-  for (const c of piles()) {
-    if (!fastProject(c.lonR, c.sinL, c.cosL, _pt)) continue;
-    const x = _pt[0], y = _pt[1];
-    if (x < -40 || y < -30 || x > W + 40 || y > H + 60) continue;
-    onScreen.push([c, x, y]); wanted += c.reps.length;
-  }
-  // a per-frame budget keeps phones smooth: heaps shrink (never below 3 pins) when too many are visible
-  const budget = (moving ? 900 : 2600) * (W < 720 ? 0.6 : 1);
-  const factor = Math.min(1, budget / Math.max(1, wanted));
-  const sizeK = size / 5;
-  const blobs = [];
-  for (const [c, x, y] of onScreen) {
-    if (c.n <= 3) {
-      for (const i of c.reps) if (fastProject(PLR[i], PSL[i], PCL[i], _pt)) out.push([_pt[0], _pt[1], i, 1]);
-      continue;
-    }
-    // a heap: its footprint grows with the number of articles, pins spread over it
-    const R = (3 + 2.6 * Math.log2(c.n)) * sizeK;
-    blobs.push([x, y, R, c.dom, c.share]);
-    const show = Math.min(c.reps.length, Math.max(3, Math.ceil(c.reps.length * factor)));
-    for (let j = 0; j < show; j++) {
-      const r = R * 0.92 * Math.sqrt((j + 0.5) / show), t = j * 2.39996;
-      out.push([x + r * Math.cos(t), y + r * Math.sin(t) * 0.82 + size * 0.9, c.reps[j], c.n]);
-    }
-    counts.push([x, y - R * 0.82 - size * 1.2, c.n]);
-  }
-  // footprints first, under the pins: a coloured stain of the heap's main theme
-  for (const [x, y, R, dom, share] of (S.mode === "null" ? [] : blobs)) {
-    ctx.globalAlpha = 0.16 + 0.14 * share;
-    ctx.fillStyle = CATS[dom][2];
-    ctx.beginPath(); ctx.ellipse(x, y + size * 0.9, R * 1.08, R * 0.9, 0, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  out.sort((a, b) => a[1] - b[1]);     // far (top) pins first so nearer ones overlap them
-  if (S.display === "dots" && S.mode === "null") {
-    // points of light: additive blending on black, so dense places glow
-    const r = Math.max(1.5, size * 0.3);
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.85;
-    for (const v of out) { ctx.fillStyle = CATS[PCAT[v[2]]][2]; ctx.beginPath(); ctx.arc(v[0], v[1], r, 0, 6.2832); ctx.fill(); }
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-  } else if (S.display === "dots") {
-    const r = Math.max(2.2, size * 0.42);
-    ctx.lineWidth = 1; ctx.strokeStyle = C.dotStroke || (S.mode === "dark" ? "rgba(0,0,0,.7)" : "rgba(255,255,255,.9)");
-    for (const v of out) { ctx.fillStyle = CATS[PCAT[v[2]]][2]; ctx.beginPath(); ctx.arc(v[0], v[1], r, 0, 6.2832); ctx.fill(); ctx.stroke(); }
-  } else for (const v of out) {
-    const s = sprite(PCAT[v[2]], size, LEAN[v[2]]);
-    ctx.drawImage(s.c, v[0] - s.ox, v[1] - s.oy, s.w, s.h);
-  }
-  // article counts on the biggest heaps only, never overlapping
-  ctx.font = "700 10.5px Inter, system-ui, sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const minCount = S.k < 2 ? 60 : S.k < 6 ? 25 : 10;
-  counts.sort((a, b) => b[2] - a[2]);
-  const taken = [];
-  let shownBadges = S.counts ? 0 : 99;
-  for (const [x, y, n] of counts) {
-    if (n < minCount || shownBadges >= 28) break;
-    const label = n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n);
-    const w = Math.max(20, ctx.measureText(label).width + 10);
-    const box = [x - w / 2 - 2, y - 11, x + w / 2 + 2, y + 11];
-    let hit = false;
-    for (const o of taken) if (box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]) { hit = true; break; }
-    if (hit) continue;
-    taken.push(box); shownBadges++;
-    
-    ctx.fillStyle = C.badgeBg;
-    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 8.5, w, 17, 4); ctx.fill();
-    ctx.shadowColor = "transparent"; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-    ctx.lineWidth = 1; ctx.strokeStyle = C.badgeLine; ctx.stroke();
-    ctx.fillStyle = C.badgeFg; ctx.fillText(label, x, y + 0.5);
-  }
-  ctx.textAlign = "start";
-  screenPins = out;
 }
 
 let lastViewKey = "", lastMove = 0, wasMoving = false;
@@ -1483,7 +1349,7 @@ const WORDS = {
     customize: "Customize", close: "Close", appearance: "Appearance", auto: "Auto", light: "Light", dark: "Dark", accent: "Accent colour",
     mapStyle: "Map style", globe: "Globe", flat: "Flat", nightShadow: "Night shadow", cityNames: "City names", grid: "Grid", rotate: "Rotate when idle",
     newsOnMap: "News on the map", pins: "Pins", dots: "Points", heat: "Density", size: "Size", counts: "Article counts", language: "Language",
-    translateInto: "Translate articles into", shortcuts: "Keyboard shortcuts", kSearch: "Search", kZoom: "Zoom", kMove: "Turn the Earth",
+    translateInto: "Language (site and articles)", shortcuts: "Keyboard shortcuts", kSearch: "Search", kZoom: "Zoom", kMove: "Turn the Earth",
     kRandom: "Surprise me", kPlay: "Replay the day", kClose: "Close", clearSaved: "Clear saved places and reading list",
     savedNote: "Your settings, places and reading list stay in this browser only.", exampleData: "Example data", searchPh: "Search places and news",
     clear: "Clear", countries: "countries", risingNow: "rising now", h1: "1 h", h6: "6 h", h24: "24 h", topics: "Topics", savedPlaces: "Saved places",
@@ -1504,7 +1370,7 @@ const WORDS = {
     tLive: "Live", tLiveLong: "Live · last 24 h", tHour: "Last hour", tToday: "Today", tYesterday: "Yesterday", tWeek: "7 days", tDate: "Date…", tFine: "Fine-tune",
     secTop: "Top stories", secTopSub: "Where the world is talking", secWire: "Wire", backFeed: "Back",
     prevPlace: "Previous place", nextPlace: "Next place", placeOf: "{i} / {n} · most talked-about places", placeOther: "Next: the most talked-about places",
-    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
+    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
     savedEmptyText: "Follow a place or bookmark an article: it will show up here.", styleNews: "Light", styleNewsDark: "Dark", updatedAt: "Updated {t}", backLive: "Back to live", live: "Live", prevMonth: "Previous month", nextMonth: "Next month",
     archiveNote: "Past days come from the daily archive (last 14 days).", noArchive: "Only the last 24 hours are available for now.", loadingDay: "Loading the day…", dayFail: "This day couldn't be loaded.",
     clearTopics: "Clear", resetFilters: "Reset filters", nothingHere: "Nothing reported here — try a busier spot", noPlace: "No place found. The map shows the headlines that match.",
@@ -1517,7 +1383,7 @@ const WORDS = {
     customize: "Personnaliser", close: "Fermer", appearance: "Apparence", auto: "Auto", light: "Clair", dark: "Sombre", accent: "Couleur d'accent",
     mapStyle: "Style de carte", globe: "Globe", flat: "Plate", nightShadow: "Ombre de la nuit", cityNames: "Noms des villes", grid: "Quadrillage", rotate: "Rotation au repos",
     newsOnMap: "Actus sur la carte", pins: "Punaises", dots: "Points", heat: "Densité", size: "Taille", counts: "Nombre d'articles", language: "Langue",
-    translateInto: "Traduire les articles en", shortcuts: "Raccourcis clavier", kSearch: "Rechercher", kZoom: "Zoomer", kMove: "Tourner la Terre",
+    translateInto: "Langue (site et articles)", shortcuts: "Raccourcis clavier", kSearch: "Rechercher", kZoom: "Zoomer", kMove: "Tourner la Terre",
     kRandom: "Surprends-moi", kPlay: "Rejouer la journée", kClose: "Fermer", clearSaved: "Effacer lieux suivis et liste de lecture",
     savedNote: "Tes réglages, lieux et liste de lecture restent uniquement dans ce navigateur.", exampleData: "Données d'exemple", searchPh: "Rechercher un lieu, un sujet",
     clear: "Effacer", countries: "pays", risingNow: "en hausse", h1: "1 h", h6: "6 h", h24: "24 h", topics: "Thèmes", savedPlaces: "Lieux suivis",
@@ -1538,7 +1404,7 @@ const WORDS = {
     tLive: "En direct", tLiveLong: "En direct · 24 dernières heures", tHour: "Dernière heure", tToday: "Aujourd’hui", tYesterday: "Hier", tWeek: "7 jours", tDate: "Date…", tFine: "Régler finement",
     secTop: "À la une", secTopSub: "Les lieux dont on parle le plus", secWire: "Dépêches", backFeed: "Retour",
     prevPlace: "Lieu précédent", nextPlace: "Lieu suivant", placeOf: "{i} / {n} · les lieux dont on parle le plus", placeOther: "Ensuite : les lieux dont on parle le plus",
-    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
+    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
     savedEmptyText: "Suis un lieu ou garde un article : il apparaîtra ici.", styleNews: "Clair", styleNewsDark: "Sombre", updatedAt: "Mis à jour à {t}", backLive: "Revenir au direct", live: "Direct", prevMonth: "Mois précédent", nextMonth: "Mois suivant",
     archiveNote: "Les jours passés viennent de l'archive quotidienne (14 derniers jours).", noArchive: "Pour l'instant, seules les dernières 24 heures sont disponibles.", loadingDay: "Chargement du jour…", dayFail: "Ce jour n'a pas pu être chargé.",
     clearTopics: "Effacer", resetFilters: "Réinitialiser les filtres", nothingHere: "Rien de signalé ici — essaie un endroit plus actif", noPlace: "Aucun lieu trouvé. La carte montre les titres correspondants.",
@@ -1553,7 +1419,7 @@ const CAT_WORDS = {
   fr: { short: ["Conflits", "Politique", "Économie", "Climat", "Catastrophes", "Santé", "Sciences", "Société", "Culture", "Sport", "Autres"],
         long: ["Conflits & sécurité", "Politique", "Économie & entreprises", "Climat & environnement", "Catastrophes & accidents", "Santé", "Sciences & technologies", "Société & justice", "Culture & médias", "Sport", "Autres actus"] },
 };
-S.uiLang = recall("uiLang", (navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en");
+S.uiLang = S.lang === "French" ? "fr" : "en";            // one language for articles and interface
 function t(key, vars) {
   let s = (WORDS[S.uiLang] && WORDS[S.uiLang][key]) || WORDS.en[key] || key;
   if (vars) for (const k in vars) s = s.replace("{" + k + "}", vars[k]);
@@ -1688,8 +1554,9 @@ const sheet = $("sheet");
 sheet.addEventListener("pointerleave", () => markOff());
 let sheetState = "peek", sheetBefore = "peek";
 function isPhone() { return (W || window.innerWidth) <= 760; }
-function sheetHeights() { const h = sheet.offsetHeight || H; return { h, peek: PEEK, half: Math.round(H * 0.5), full: h }; }
+function sheetHeights() { const h = sheet.offsetHeight || H; return { h, hidden: 0, peek: PEEK, half: Math.round(H * 0.5), full: h }; }
 function setSheet(state) {
+  if (state !== "hidden" && S.panelOff && isPhone()) { S.panelOff = false; store("panelOff", false); $("showPanel").hidden = true; }
   sheetState = state; sheet.dataset.state = state; $("grab").setAttribute("aria-expanded", String(state !== "peek"));
   requestAnimationFrame(() => { if (typeof drawHist === "function" && HIST.length) drawHist(); });
   if (!isPhone()) { sheet.style.removeProperty("--sheet-off"); return; }
@@ -1705,7 +1572,7 @@ function setSheet(state) {
     start = { y: e.clientY, off: d.h - d[sheetState], t: performance.now(), d, handle: e.currentTarget.id === "grab" };
     sheet.classList.add("dragging"); e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const move = e => { if (start) sheet.style.setProperty("--sheet-off", Math.max(0, Math.min(start.d.h - start.d.peek, start.off + e.clientY - start.y)) + "px"); };
+  const move = e => { if (start) sheet.style.setProperty("--sheet-off", Math.max(0, Math.min(start.d.h, start.off + e.clientY - start.y)) + "px"); };
   const up = e => {
     if (!start) return;
     const dy = e.clientY - start.y, v = dy / Math.max(1, performance.now() - start.t);
@@ -1716,10 +1583,11 @@ function setSheet(state) {
       if (!start.handle) { start = null; setSheet(sheetState); return; }
       target = sheetState === "peek" ? "half" : sheetState === "half" ? "full" : "half";
     }
-    else if (v > 0.6) target = sheetState === "full" ? "half" : "peek";
+    else if (v > 0.6) target = sheetState === "full" ? "half" : sheetState === "half" ? "peek" : "hidden";
     else if (v < -0.6) target = sheetState === "peek" ? "half" : "full";
-    else target = ["peek", "half", "full"].reduce((b, s) => Math.abs(start.d[s] - visible) < Math.abs(start.d[b] - visible) ? s : b, "peek");
-    start = null; setSheet(target);
+    else target = ["hidden", "peek", "half", "full"].reduce((b, s) => Math.abs(start.d[s] - visible) < Math.abs(start.d[b] - visible) ? s : b, "peek");
+    start = null;
+    if (target === "hidden") setPanelOff(true); else setSheet(target);
   };
   for (const h of [$("grab")]) { h.addEventListener("pointerdown", down); h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up); }
 })();
@@ -1750,7 +1618,7 @@ function applyFilter() {
     const qm = !q || a.t.toLowerCase().includes(q) || (a.p && a.p.toLowerCase().includes(q)) || (a.s && a.s.toLowerCase().includes(q));
     const tm = a.ts >= since && a.ts <= until;
     if (qm && tm) counts[a.ci]++;
-    const on = qm && S.catOn.has(CATS[a.ci][0]);
+    const on = qm && S.catOn.has(CATS[a.ci][0]) && (!FILT.cc.size || FILT.cc.has(a.cc)) && (!FILT.src.size || FILT.src.has(a.s));
     VIS[i] = on && tm ? 1 : 0;
     if (on) {
       const hAgo = (REF_TS - a.ts) / 3600;
@@ -2431,7 +2299,7 @@ function fxLoop(now) {
   requestAnimationFrame(fxLoop);
   if (now - fxLast < 40) return; fxLast = now;
   if (fx.width !== Math.round(innerWidth * DPR)) sizeFx();
-  const off = !N || fxReduce || S.display === "heat" || document.hidden || (typeof MOVING !== "undefined" && MOVING) || playing;
+  const off = !N || fxReduce || S.k < LABEL_K || document.hidden || (typeof MOVING !== "undefined" && MOVING) || playing;
   if (off) { if (fxLoop.drawn) { fxc.setTransform(1, 0, 0, 1, 0, 0); fxc.clearRect(0, 0, fx.width, fx.height); fxLoop.drawn = false; } return; }
   fxc.setTransform(DPR, 0, 0, DPR, 0, 0); fxc.clearRect(0, 0, W, H); fxLoop.drawn = true;
   fxc.lineWidth = 1;
@@ -2498,7 +2366,8 @@ function select(x, y) {
   const ll = P().invert([x, y]);
   if (!ll || !Number.isFinite(ll[0]) || !Number.isFinite(ll[1])) { closePanel(); return; }
   if (S.proj === "globe" && d3.geoDistance(ll, [S.lon, S.lat]) > Math.PI / 2) { closePanel(); return; }
-  const v = S.display === "heat" ? null : nearestPin(x, y, Math.max(7, pinSize()));
+  if (S.k < LABEL_K && countryClick(ll)) return;
+  const v = nearestPin(x, y, Math.max(7, pinSize()));
   const radiusKm = Math.max(4, Math.min(1500, kmPerPx() * (S.k < 2 ? 140 : 90)));
   const lon = v ? PLON[v[2]] : ll[0], lat = v ? PLAT[v[2]] : ll[1];
   if (!openZone(lon, lat, radiusKm, false, v ? v[2] : null, true)) { closePanel(); toast(t("nothingHere")); return; }
@@ -2513,6 +2382,7 @@ function kindOf(r) { return r > 600 ? t("kWide") : r > 80 ? t("kRegion") : r > 1
 function showPlaceParts(on) { for (const id of ["actions", "mixBox", "tabsWrap", "sortRow"]) $(id).hidden = !on; }
 
 function openZone(lon, lat, radiusKm, keepTab, focusIdx, onlyIfNews) {
+  if (S.panelOff && !keepTab && typeof setPanelOff === "function") setPanelOff(false);
   const rr = radiusKm / 6371, cr = Math.cos(Math.min(Math.PI, rr));
   const cl = Math.cos(lat * RAD), cx = cl * Math.cos(lon * RAD), cy = cl * Math.sin(lon * RAD), cz = Math.sin(lat * RAD);
   const items = [];
@@ -2901,8 +2771,8 @@ $("trBtn").setAttribute("aria-pressed", String(!translated));
 $("trLabel").textContent = translated ? t("original") : t("translate");
 (async () => {
   try { sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
-  if (!sample) { sample = false; initBT(); refreshTexts(); return; }
-  scheduleTr();
+  if (!sample) { sample = false; initBT(); refreshTexts(); loadDynWords(); return; }
+  scheduleTr(); loadDynWords();
 })();
 function maybeTranslateMore() {}
 
@@ -3103,7 +2973,7 @@ function mergeArticles(list) {
   LIVE.raw.push(...add);
   if (DATA.kind !== "live") return;
   const keep = zone && !zone.reading ? { lon: zone.lon, lat: zone.lat, r: zone.radiusKm, f: zone.focusIdx } : null;
-  prepArticles(A.concat(add.map(a => localizePlace({ ...a }))));
+  appendArticles(add.map(a => localizePlace({ ...a })));
   if (keep) openZone(keep.lon, keep.lat, keep.r, true, keep.f);
   dirty = true;
 }
@@ -3281,6 +3151,453 @@ function drawStreets(p, moving) {
   $("osmCredit").hidden = !drew;
 }
 
+/* ======================================================================= */
+/* v22 — readable map: in a crowded spot only the most important articles  */
+/* are drawn, the rest is a "+N" tag; far out, country names only.         */
+/* ======================================================================= */
+const LABEL_K = 1.55;                                     // below this zoom: country names, no dots
+const PILE_CELL_PX = 60;
+let pileCache = { key: "", cells: [] }, IMP = null, IMPA = null;
+function pileKeep() { return S.k < 3 ? 3 : S.k < 10 ? 4 : 5; }
+// what makes an article come first: hand-picked or Google News sources, a precise place, a preview, then recency
+function importance(i) { const a = A[i]; return a.ts + (a.o === "rss" ? 21600 : a.o === "gnews" ? 10800 : 0) + (a.pr || 0) * 5400 + (a.sn ? 3600 : 0); }
+function pxPerDegAt(k) { return S.proj === "globe" ? BASE * k * RAD : Math.max(W, H * 1.1) / (2 * Math.PI) * k * 1.15 * RAD; }
+function piles() {
+  const step = Math.round(Math.log2(S.k) * 2) / 2;          // half-octave zoom steps
+  const key = step + "|" + S.proj + "|" + filterVersion + "|" + Math.round(BASE);
+  if (pileCache.key === key) return pileCache.cells;
+  if (MOVING && pileCache.cells && pileCache.fv === filterVersion && pileCache.proj === S.proj) return pileCache.cells;
+  const cellDeg = PILE_CELL_PX / pxPerDegAt(Math.pow(2, step)), keep = pileKeep();
+  if (!IMP || IMPA !== A || IMP.length !== N) { IMP = new Float64Array(N); for (let i = 0; i < N; i++) IMP[i] = importance(i); IMPA = A; }
+  const map = new Map();
+  for (let i = 0; i < N; i++) {
+    if (!VIS[i]) continue;
+    const row = Math.floor((PLAT[i] + 90) / cellDeg);
+    const midLat = -90 + (row + 0.5) * cellDeg;
+    const lonDeg = cellDeg / Math.max(0.2, Math.cos(midLat * RAD));
+    const k = row * 1e6 + Math.floor((PLON[i] + 180) / lonDeg);
+    let c = map.get(k);
+    if (!c) { c = { m: [], x: 0, y: 0, z: 0 }; map.set(k, c); }
+    c.m.push(i); c.x += PX[i]; c.y += PY[i]; c.z += PZ[i];
+  }
+  const cells = [];
+  for (const c of map.values()) {
+    const n = c.m.length, len = Math.hypot(c.x, c.y, c.z) || 1;
+    const sinL = c.z / len, cosL = Math.sqrt(Math.max(0, 1 - sinL * sinL)), lonR = Math.atan2(c.y, c.x);
+    let reps = c.m;
+    if (n > keep) {
+      // the most important ones, one per theme first so the colours still tell what the place is about
+      const top = [];                                     // best few, kept sorted (no full sort: cells can hold thousands)
+      for (const i of c.m) {
+        const v = IMP[i];
+        if (top.length >= keep * 3 && v <= top[top.length - 1][0]) continue;
+        let j = top.length; while (j > 0 && top[j - 1][0] < v) j--;
+        top.splice(j, 0, [v, i]); if (top.length > keep * 3) top.pop();
+      }
+      const seen = new Set(); reps = [];
+      for (const [, i] of top) { if (reps.length >= keep) break; if (!seen.has(PCAT[i])) { seen.add(PCAT[i]); reps.push(i); } }
+      for (const [, i] of top) { if (reps.length >= keep) break; if (!reps.includes(i)) reps.push(i); }
+    }
+    cells.push({ n, lonR, sinL, cosL, reps });
+  }
+  pileCache = { key, cells, fv: filterVersion, proj: S.proj };
+  return cells;
+}
+function pileSize(n) { return Math.min(n, pileKeep()); }
+function drawPins(moving, C) {
+  screenPins = [];
+  if (!N) return;
+  if (S.k < LABEL_K) { drawCountryNames(C); return; }
+  if (!S.pins) return;
+  const size = pinSize(), dotR = Math.max(3.4, size * 0.5), ring = dotR * 2.3;
+  const out = [], tags = [];
+  for (const c of piles()) {
+    if (!fastProject(c.lonR, c.sinL, c.cosL, _pt)) continue;
+    const x = _pt[0], y = _pt[1];
+    if (x < -40 || y < -30 || x > W + 40 || y > H + 40) continue;
+    if (c.n <= c.reps.length && c.n <= pileKeep()) {
+      for (const i of c.reps) if (fastProject(PLR[i], PSL[i], PCL[i], _pt)) out.push([_pt[0], _pt[1], i, 1]);
+      continue;
+    }
+    // a tight little group around the spot, most important in the middle
+    c.reps.forEach((i, j) => {
+      if (j === 0) { out.push([x, y, i, c.n]); return; }
+      const t = -Math.PI / 2 + (j - 1) * (2 * Math.PI / Math.max(1, c.reps.length - 1));
+      out.push([x + ring * Math.cos(t), y + ring * Math.sin(t), i, c.n]);
+    });
+    tags.push([x + ring + dotR + 2, y - ring - 1, c.n - c.reps.length, c.reps[0], c.n]);
+  }
+  out.sort((a, b) => a[1] - b[1]);
+  if (S.display === "pins") for (const v of out) {
+    const s = sprite(PCAT[v[2]], size, LEAN[v[2]]);
+    ctx.drawImage(s.c, v[0] - s.ox, v[1] - s.oy, s.w, s.h);
+  } else {
+    ctx.lineWidth = 1.2; ctx.strokeStyle = C.dotStroke || "rgba(255,255,255,.95)";
+    for (const v of out) { ctx.fillStyle = CATS[PCAT[v[2]]][2]; ctx.beginPath(); ctx.arc(v[0], v[1], dotR, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  }
+  // "+N": how many more articles there are under the group (a tap opens them all)
+  if (S.counts !== false) {
+    ctx.font = "600 10.5px Inter, system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    tags.sort((a, b) => b[4] - a[4]);
+    const taken = [];
+    let shown = 0;
+    for (const [x, y, more, i, n] of tags) {
+      if (more < 3 || shown > 90) continue;
+      const label = "+" + (more >= 1000 ? (more / 1000).toFixed(more >= 10000 ? 0 : 1) + "k" : more);
+      const w = ctx.measureText(label).width + 9, box = [x - 1, y - 8, x + w + 1, y + 8];
+      let hit = false;
+      for (const o of taken) if (box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]) { hit = true; break; }
+      if (hit) continue;
+      taken.push(box); shown++;
+      ctx.fillStyle = C.halo; ctx.beginPath(); ctx.roundRect(x, y - 7.5, w, 15, 7.5); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = C.border; ctx.stroke();
+      ctx.fillStyle = C.label; ctx.fillText(label, x + 4.5, y + 0.5);
+      out.push([x + w / 2, y, i, n]);
+    }
+    ctx.textAlign = "start";
+  }
+  screenPins = out;
+}
+
+/* ---- far out: the countries' names, with how many articles each has ---- */
+const NUM2A2 = (() => { const m = new Map(), s = "004AF008AL012DZ016AS020AD024AO660AI010AQ028AG032AR051AM533AW036AU040AT031AZ044BS048BH050BD052BB112BY056BE084BZ204BJ060BM064BT068BO070BA072BW074BV076BR086IO096BN100BG854BF108BI116KH120CM124CA132CV136KY140CF148TD152CL156CN162CX166CC170CO174KM178CG180CD184CK188CR384CI191HR192CU196CY203CZ208DK262DJ212DM214DO218EC818EG222SV226GQ232ER233EE231ET238FK234FO242FJ246FI250FR254GF258PF260TF266GA270GM268GE276DE288GH292GI300GR304GL308GD312GP316GU320GT324GN624GW328GY332HT334HM336VA340HN344HK348HU352IS356IN360ID364IR368IQ372IE376IL380IT388JM392JP400JO398KZ404KE296KI408KP410KR414KW417KG418LA428LV422LB426LS430LR434LY438LI440LT442LU446MO450MG454MW458MY462MV466ML470MT584MH474MQ478MR480MU175YT484MX583FM498MD492MC496MN500MS504MA508MZ104MM516NA520NR524NP528NL540NC554NZ558NI562NE566NG570NU574NF580MP807MK578NO512OM586PK585PW275PS591PA598PG600PY604PE608PH612PN616PL620PT630PR634QA638RE642RO643RU646RW654SH659KN662LC666PM670VC882WS674SM678ST682SA686SN690SC694SL702SG703SK705SI090SB706SO710ZA239GS724ES144LK729SD740SR744SJ748SZ752SE756CH760SY158TW762TJ834TZ764TH626TL768TG772TK776TO780TT788TN792TR795TM796TC798TV800UG804UA784AE826GB840US581UM858UY860UZ548VU862VE704VN092VG850VI876WF732EH887YE894ZM716ZW248AX535BQ531CW831GG833IM832JE499ME652BL663MF688RS534SX728SS983XK"; for (let i = 0; i < s.length; i += 5) m.set(s.slice(i, i + 3), s.slice(i + 3, i + 5)); m.set("-99", ""); return m; })();
+const CN = { src: null, list: [], byCi: new Map(), fv: -1, counts: new Map(), names: null, lang: "" };
+function countryName(L) {
+  const iso = uiIso();
+  if (CN.lang !== iso) { CN.lang = iso; try { CN.names = new Intl.DisplayNames([iso], { type: "region" }); } catch (e) { CN.names = null; } }
+  if (L.cc) { try { const v = CN.names && CN.names.of(L.cc); if (v && v !== L.cc) return v; } catch (e) { /* unknown code */ } }
+  return L.name || "";
+}
+function countryLabels() {
+  const g = MASK.src || geo.l1 || geo.c110;
+  if (!g || !g.feats) return [];
+  if (CN.src !== g) {
+    const by = new Map();
+    for (const f of g.feats) {
+      if (!f.ci) continue;
+      const a = d3.geoArea(f);
+      let L = by.get(f.ci);
+      if (!L) { L = { ci: f.ci, id: f.id, name: f.name, cc: NUM2A2.get(String(f.id).padStart(3, "0")) || "", area: 0, best: 0, c: f.c, r: f.r }; by.set(f.ci, L); }
+      L.area += a;
+      if (a > L.best) { L.best = a; L.c = d3.geoCentroid(f); L.r = f.r; }
+    }
+    if (by.size) for (const L of by.values()) { L.lonR = L.c[0] * RAD; L.sinL = Math.sin(L.c[1] * RAD); L.cosL = Math.cos(L.c[1] * RAD); }
+    CN.src = g; CN.byCi = by; CN.list = [...by.values()];
+  }
+  if (CN.fv !== filterVersion) {
+    CN.fv = filterVersion; CN.counts = new Map();
+    for (let i = 0; i < N; i++) if (VIS[i]) { const cc = A[i].cc; if (cc) CN.counts.set(cc, (CN.counts.get(cc) || 0) + 1); }
+  }
+  return CN.list;
+}
+let nameBoxes = [];
+function drawCountryNames(C) {
+  const list = countryLabels(), R = BASE * S.k, boxes = [];
+  nameBoxes = [];
+  const items = list.map(L => [L, CN.counts.get(L.cc) || 0]).filter(([L, n]) => n > 0 || L.area > 0.004)
+    .sort((a, b) => b[1] - a[1] || b[0].area - a[0].area);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [L, n] of items) {
+    if (!fastProject(L.lonR, L.sinL, L.cosL, _pt)) continue;
+    const x = _pt[0], y = _pt[1];
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    const big = Math.sqrt(L.area) * R;                                    // the country's size on screen
+    const fs = Math.max(10, Math.min(15, 8 + big * 0.06 + (n > 500 ? 1.5 : 0)));
+    const name = countryName(L);
+    if (!name) continue;
+    ctx.font = (n ? "600 " : "500 ") + fs + "px Inter, system-ui, sans-serif";
+    const w = ctx.measureText(name).width, h = n ? fs + 13 : fs + 2;
+    if (!n && w > big * 1.4) continue;                                   // a name wider than its country, no news: skip
+    const box = [x - w / 2 - 3, y - fs / 2 - 2, x + w / 2 + 3, y - fs / 2 + h + 2];
+    let hit = false;
+    for (const o of boxes) if (box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]) { hit = true; break; }
+    if (hit) continue;
+    boxes.push(box); nameBoxes.push([box, L]);
+    ctx.lineWidth = 3; ctx.strokeStyle = C.halo; ctx.strokeText(name, x, y);
+    ctx.fillStyle = n ? C.label : C.dot; ctx.globalAlpha = n ? 1 : 0.55; ctx.fillText(name, x, y); ctx.globalAlpha = 1;
+    if (n) {
+      ctx.font = "600 10px Inter, system-ui, sans-serif";
+      const s = nfmt(n), sw = ctx.measureText(s).width + 10, yy = y + fs / 2 + 7;
+      ctx.fillStyle = C.badgeBg; ctx.beginPath(); ctx.roundRect(x - sw / 2, yy - 6.5, sw, 13, 6.5); ctx.fill();
+      ctx.fillStyle = C.badgeFg; ctx.fillText(s, x, yy + 0.5);
+    }
+  }
+  ctx.textAlign = "start";
+}
+// far out, a click on a country opens that country's news
+function countryClick(ll) {
+  if (!ll) return false;
+  countryLabels();
+  let L = null;
+  const ci = maskAt(ll[1], ll[0]);
+  if (ci) L = CN.byCi.get(ci);
+  if (!L) return false;
+  const n = CN.counts.get(L.cc) || 0;
+  if (!n) return false;
+  pendingName = countryName(L);
+  const rKm = Math.max(120, Math.min(1400, Math.sqrt(L.area) * 6371 * 0.7));
+  goTo(L.c[0], L.c[1], rKm);
+  return true;
+}
+
+/* ======================================================================= */
+/* Filters: themes, countries, sources                                      */
+/* ======================================================================= */
+var FILT = (() => { const o = recall("filt", null) || {}; return { cc: new Set(o.cc || []), src: new Set(o.src || []) }; })();
+function saveFilt() { store("filt", { cc: [...FILT.cc], src: [...FILT.src] }); }
+function filtCount() { return S.catSel.size + FILT.cc.size + FILT.src.size; }
+function syncFiltBtn() {
+  const n = filtCount(), b = $("filtBtn");
+  if (!b) return;
+  $("filtN").textContent = n ? String(n) : ""; $("filtN").hidden = !n; b.classList.toggle("on", n > 0);
+}
+const FP = { tab: "cat", q: "" };
+function openFilters(on) {
+  const p = $("filtPanel");
+  p.hidden = !on; $("filtBtn").setAttribute("aria-expanded", String(on));
+  if (on) { renderFilters(); setTimeout(() => $("filtQ").focus({ preventScroll: true }), 30); }
+}
+function filterTally() {
+  // counts over the current time range and search, ignoring the filter of the list being shown
+  const q = S.q.trim().toLowerCase(), since = REF_TS - S.h0 * 3600, until = REF_TS - S.h1 * 3600 + 1;
+  const cc = new Map(), src = new Map(), cat = new Array(CATS.length).fill(0);
+  for (let i = 0; i < N; i++) {
+    const a = A[i];
+    if (a.ts < since || a.ts > until) continue;
+    if (q && !(a.t.toLowerCase().includes(q) || (a.p && a.p.toLowerCase().includes(q)) || (a.s && a.s.toLowerCase().includes(q)))) continue;
+    const okCat = S.catOn.has(CATS[a.ci][0]), okCc = !FILT.cc.size || FILT.cc.has(a.cc), okSrc = !FILT.src.size || FILT.src.has(a.s);
+    if (okCc && okSrc) cat[a.ci]++;
+    if (okCat && okSrc && a.cc) cc.set(a.cc, (cc.get(a.cc) || 0) + 1);
+    if (okCat && okCc && a.s) src.set(a.s, (src.get(a.s) || 0) + 1);
+  }
+  return { cc, src, cat };
+}
+function renderFilters() {
+  const T = filterTally();
+  document.querySelectorAll("#filtTabs button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.t === FP.tab)); });
+  $("fnCat").textContent = S.catSel.size || ""; $("fnCc").textContent = FILT.cc.size || ""; $("fnSrc").textContent = FILT.src.size || "";
+  $("filtQ").hidden = FP.tab === "cat";
+  $("filtQ").placeholder = t(FP.tab === "cc" ? "fCountryPh" : "fSourcePh");
+  const box = $("filtList"); box.replaceChildren();
+  const row = (label, n, on, color, onclick) => {
+    const b = el("button", "frow" + (on ? " on" : "")); b.setAttribute("aria-pressed", String(on));
+    const box2 = el("span", "fbox"); if (color) box2.style.setProperty("--c", color);
+    b.append(box2, el("span", "fl", label), el("span", "fc", nfmt(n)));
+    b.onclick = onclick; return b;
+  };
+  if (FP.tab === "cat") {
+    CATS.forEach((c, ci) => box.append(row(catLong(ci), T.cat[ci], S.catSel.has(c[0]), c[2], () => {
+      S.catSel.has(c[0]) ? S.catSel.delete(c[0]) : S.catSel.add(c[0]); syncCats(); applyFilter(); renderFilters(); syncFiltBtn();
+    })));
+  } else {
+    const isCc = FP.tab === "cc", set = isCc ? FILT.cc : FILT.src, tally = isCc ? T.cc : T.src;
+    const q = FP.q.trim().toLowerCase();
+    const name = k => isCc ? regionName(k) : k;
+    let keys = [...new Set([...tally.keys(), ...set])];
+    if (q) keys = keys.filter(k => name(k).toLowerCase().includes(q) || k.toLowerCase().includes(q));
+    keys.sort((a, b) => (set.has(b) - set.has(a)) || ((tally.get(b) || 0) - (tally.get(a) || 0)));
+    for (const k of keys.slice(0, 80)) box.append(row(name(k), tally.get(k) || 0, set.has(k), null, () => {
+      set.has(k) ? set.delete(k) : set.add(k); saveFilt(); applyFilter(); renderFilters(); syncFiltBtn();
+    }));
+    if (!keys.length) box.append(el("div", "fempty", t("fNone")));
+  }
+  $("filtReset").hidden = !filtCount();
+}
+$("filtBtn").onclick = e => { e.stopPropagation(); openFilters($("filtPanel").hidden); };
+$("filtClose").onclick = () => openFilters(false);
+document.querySelectorAll("#filtTabs button").forEach(b => b.onclick = () => { FP.tab = b.dataset.t; FP.q = ""; $("filtQ").value = ""; renderFilters(); });
+$("filtQ").oninput = e => { FP.q = e.target.value; renderFilters(); };
+$("filtReset").onclick = () => { S.catSel.clear(); syncCats(); FILT.cc.clear(); FILT.src.clear(); saveFilt(); applyFilter(); renderFilters(); syncFiltBtn(); };
+document.addEventListener("pointerdown", e => { const p = $("filtPanel"); if (!p.hidden && !p.contains(e.target) && !e.target.closest("#filtBtn")) openFilters(false); });
+window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("filtPanel").hidden) openFilters(false); });
+filtersActive = function () { return !!(S.q || S.catSel.size || FILT.cc.size || FILT.src.size || S.h0 !== 24 || S.h1 !== 0); };
+const _resetFilters = resetFilters;
+resetFilters = function () { FILT.cc.clear(); FILT.src.clear(); saveFilt(); syncFiltBtn(); _resetFilters(); };
+
+/* ======================================================================= */
+/* The news panel can be put away entirely to see the whole map            */
+/* ======================================================================= */
+function setPanelOff(off) {
+  S.panelOff = off; store("panelOff", off);
+  document.documentElement.classList.toggle("panel-off", off && !isPhone());
+  $("showPanel").hidden = !off;
+  $("panelBtn").setAttribute("aria-pressed", String(!off));
+  if (isPhone()) setSheet(off ? "hidden" : (sheetState === "hidden" ? "peek" : sheetState));
+  SIDE = off && !isPhone() ? 0 : 440;
+  resize(); pileCache.key = ""; dirty = true;
+}
+$("panelBtn").onclick = () => setPanelOff(!S.panelOff);
+$("showPanel").onclick = () => setPanelOff(false);
+$("sheetHide").onclick = e => { e.stopPropagation(); setPanelOff(true); };
+
+/* ======================================================================= */
+/* Start where the reader is                                                */
+/* ======================================================================= */
+function tzGuess() {
+  // the time zone already says roughly where: "Europe/Paris" -> Paris
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const city = tz.split("/").pop().replace(/_/g, " ");
+    const nk = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const want = nk(city);
+    const hit = (typeof CITIES !== "undefined" && CITIES || []).find(c => nk(c[0]) === want);
+    if (hit) return [hit[2], hit[1]];
+    const zone = { Europe: [10, 50], America: [-90, 38], Africa: [18, 5], Asia: [95, 30], Australia: [134, -26], Pacific: [175, -15], Atlantic: [-30, 30], Indian: [72, -5] }[tz.split("/")[0]];
+    return zone || null;
+  } catch (e) { return null; }
+}
+let userPos = null;
+function centreOnUser(lon, lat, k) {
+  if (S.sel || zone) return;                                // the reader is already looking at something
+  S.spin = false;
+  flyTo(lon, lat, Math.max(S.k, k), 1200);
+}
+async function startAtUser() {
+  const g = tzGuess();
+  if (g) centreOnUser(g[0], g[1], 2.4);
+  if (!navigator.geolocation) return;
+  try {
+    navigator.geolocation.getCurrentPosition(p => {
+      userPos = [p.coords.longitude, p.coords.latitude];
+      centreOnUser(userPos[0], userPos[1], 2.4);
+      dirty = true;
+    }, () => { /* refused or unavailable: the time-zone guess stays */ }, { timeout: 10000, maximumAge: 3600000, enableHighAccuracy: false });
+  } catch (e) { /* not allowed here */ }
+}
+
+/* ======================================================================= */
+/* One language for everything: the interface follows "translate articles into" */
+/* ======================================================================= */
+const ISO_LOCALE = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", pt: "pt-PT", it: "it-IT", ar: "ar", ru: "ru-RU", uk: "uk-UA", zh: "zh-CN", ja: "ja-JP" };
+function uiIso() { return LANG_ISO[S.lang] || S.uiLang || "en"; }
+var DYNW = null;                                      // interface words machine-translated for other languages
+const WVER = 1;
+t = function (key, vars) {
+  let s = (DYNW && DYNW.w[key]) || (WORDS[S.uiLang] && WORDS[S.uiLang][key]) || WORDS.en[key] || key;
+  if (vars) for (const k in vars) s = s.replace("{" + k + "}", vars[k]);
+  return s;
+};
+catShort = function (ci) { return (DYNW && DYNW.short && DYNW.short[ci]) || CAT_WORDS[S.uiLang].short[ci]; };
+catLong = function (ci) { return (DYNW && DYNW.long && DYNW.long[ci]) || CAT_WORDS[S.uiLang].long[ci]; };
+locale = function () { return ISO_LOCALE[uiIso()] || (S.uiLang === "fr" ? "fr-FR" : "en-GB"); };
+regionName = function (cc) { try { return new Intl.DisplayNames([uiIso()], { type: "region" }).of(cc) || cc; } catch (e) { return cc; } };
+async function loadDynWords() {
+  const iso = uiIso();
+  DYNW = null;
+  if (iso === "fr" || iso === "en") return;
+  const cached = recall("uiw." + iso, null);
+  if (cached && cached.v === WVER) { DYNW = cached; refreshLang(); return; }
+  const keys = Object.keys(WORDS.en).filter(k => typeof WORDS.en[k] === "string");
+  const src = keys.map(k => WORDS.en[k]).concat(CAT_WORDS.en.short, CAT_WORDS.en.long);
+  let out = null;
+  try {
+    if (sample) {
+      const r = await sample.json("Translate each string of this JSON array into " + S.lang + " for the interface of a news map app. Keep {placeholders} exactly, keep it short. Reply with only the JSON array, same length and order.\n\n" + JSON.stringify(src), { modelTier: "quick" });
+      if (Array.isArray(r) && r.length === src.length) out = r;
+    } else if (BT.ok) {
+      const tr = await btFor("en", iso);
+      if (tr) { out = []; for (const s of src) out.push(await tr.translate(s)); }
+    }
+  } catch (e) { out = null; }
+  if (!out || uiIso() !== iso) return;
+  const ph = s => (String(s).match(/\{\w+\}/g) || []).sort().join();
+  const w = {};
+  keys.forEach((k, i) => { const v = out[i]; if (typeof v === "string" && v.trim() && ph(v) === ph(WORDS.en[k])) w[k] = v; });
+  const n = keys.length, m = CAT_WORDS.en.short.length;
+  DYNW = { v: WVER, w, short: out.slice(n, n + m), long: out.slice(n + m, n + 2 * m) };
+  store("uiw." + iso, DYNW);
+  refreshLang();
+}
+function refreshLang() {
+  CN.lang = "";
+  applyWords(); applyFilter();
+  if (zone) { if (zone.reading) openReading(); else openZone(zone.lon, zone.lat, zone.radiusKm, true); }
+  if (META.generated !== undefined) renderDateline();
+  document.documentElement.lang = uiIso();
+  document.documentElement.dir = uiIso() === "ar" ? "rtl" : "ltr";
+}
+// the language menu now sets both: articles and interface
+function setLanguage(name) {
+  S.lang = name; store("lang", S.lang);
+  TRC = loadTR(); TRQ.clear(); TRIED.clear(); syncLang();
+  setUiLang(name === "French" ? "fr" : "en");
+  loadPre(LANG_ISO[S.lang]); setTranslated(true);
+  loadDynWords();
+}
+$("lang").onchange = e => setLanguage(e.target.value);
+
+/* ======================================================================= */
+/* Articles that share a point are stacked in a small golden-angle spiral   */
+/* (kept on their country, never in the sea). New tiles are added without  */
+/* laying out everything again.                                            */
+/* ======================================================================= */
+const STEP = [0.03, 0.02, 0.012, 0.004], MAXR = [0.22, 0.12, 0.03, 0.01];
+let SPIRAL = new Map();
+function placeIn(g, a) {
+  const n = g.n++, s = STEP[a.pr] ?? 0.03, maxR = MAXR[a.pr] ?? 0.03, cl = Math.max(0.2, Math.cos(a.lat * RAD));
+  a.plat = undefined; a.plon = undefined;
+  if (!g.onLand) {
+    if (n === 0) return;
+    const r = Math.min(s * Math.sqrt(n), maxR), t = n * 2.39996;
+    a.plat = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))); a.plon = a.lon + (r * Math.cos(t)) / cl;
+    return;
+  }
+  for (let tries = 0; tries < 40; tries++, g.slot++) {
+    const r = g.slot === 0 ? 0 : Math.min(s * Math.sqrt(g.slot), maxR * 1.6), t = g.slot * 2.39996;
+    const la = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))), lo = a.lon + (r * Math.cos(t)) / cl;
+    const c = maskAt(la, lo);
+    if (g.home ? c === g.home : c > 0) { if (r) { a.plat = la; a.plon = lo; } g.slot++; return; }
+  }
+  const r = 0.01 * Math.sqrt(n), t = n * 2.39996;
+  a.plat = a.lat + r * Math.sin(t); a.plon = a.lon + (r * Math.cos(t)) / cl;
+}
+function groupOf(a) {
+  const key = Math.round(a.lat * 100) * 100000 + Math.round(a.lon * 100);
+  let g = SPIRAL.get(key);
+  if (!g) {
+    const onLand = !!MASK.data && a.pr <= 1;
+    g = { n: 0, slot: 0, onLand, home: onLand ? maskAt(a.lat, a.lon) : 0 };
+    SPIRAL.set(key, g);
+  }
+  return g;
+}
+function fillArrays(from) {
+  for (let i = from; i < N; i++) {
+    const a = A[i], lo = a.plon ?? a.lon, la = a.plat ?? a.lat;
+    const cla = Math.cos(la * RAD), sla = Math.sin(la * RAD), clo = Math.cos(a.lat * RAD);
+    PLON[i] = lo; PLAT[i] = la; PCAT[i] = a.ci; LEAN[i] = (i * 2654435761 >>> 0) % 3;
+    PX[i] = cla * Math.cos(lo * RAD); PY[i] = cla * Math.sin(lo * RAD); PZ[i] = sla;
+    PLR[i] = lo * RAD; PSL[i] = sla; PCL[i] = cla;
+    OX[i] = clo * Math.cos(a.lon * RAD); OY[i] = clo * Math.sin(a.lon * RAD); OZ[i] = Math.sin(a.lat * RAD);
+  }
+}
+function allocArrays(n, keep) {
+  const grow = (Old, T) => { const x = new T(n); if (keep && Old) x.set(Old.subarray(0, Math.min(keep, Old.length))); return x; };
+  PX = grow(PX, Float32Array); PY = grow(PY, Float32Array); PZ = grow(PZ, Float32Array);
+  PLON = grow(PLON, Float32Array); PLAT = grow(PLAT, Float32Array); PCAT = grow(PCAT, Uint8Array); LEAN = grow(LEAN, Uint8Array);
+  VIS = grow(VIS, Uint8Array); PLR = grow(PLR, Float64Array); PSL = grow(PSL, Float64Array); PCL = grow(PCL, Float64Array);
+  OX = grow(OX, Float32Array); OY = grow(OY, Float32Array); OZ = grow(OZ, Float32Array);
+}
+function prepArticles(raw) {
+  SPIRAL = new Map();
+  A = raw.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
+  A.forEach((a, i) => { a.ci = CAT_INDEX[a.c] ?? CAT_INDEX.general; a.i = i; });
+  // newest at the centre of each stack
+  const order = A.map((a, i) => i).sort((x, y) => A[y].ts - A[x].ts);
+  for (const i of order) placeIn(groupOf(A[i]), A[i]);
+  N = A.length; allocArrays(N, 0); fillArrays(0);
+  applyFilter();
+}
+function appendArticles(add) {
+  const fresh = add.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
+  if (!fresh.length) return;
+  const from = A.length;
+  A = A.concat(fresh);
+  for (let i = from; i < A.length; i++) { const a = A[i]; a.ci = CAT_INDEX[a.c] ?? CAT_INDEX.general; a.i = i; placeIn(groupOf(a), a); }
+  N = A.length; allocArrays(N, from); fillArrays(from);
+  applyFilter();
+}
+
 
 
 /* ======================================================================= */
@@ -3315,9 +3632,13 @@ function drawShade(path, C) {
 /* ======================================================================= */
 async function boot() {
   applyWords();
-  pressIn("uiLang", S.uiLang); setUiTheme(S.uiTheme); setAccent(S.accent); setDisplay(S.display);
+  if (S.display === "heat") S.display = "dots";
+  setUiTheme(S.uiTheme); setAccent(S.accent); setDisplay(S.display);
+  document.documentElement.lang = uiIso();
   resize();
   setSheet("peek");
+  if (recall("panelOff", false)) setPanelOff(true);
+  syncFiltBtn();
   if (S.modeAuto) setMode(isDark() ? "newsdark" : "news", true); else setMode(S.mode); setProj(S.proj);
   if (typeof d3 === "undefined" || typeof topojson === "undefined") { $("ovMsg").textContent = "The map library could not load. Check your connection and reopen the page."; return; }
   try { geo.c110 = prepCountries(await getJSON("countries-110m.json"), true); buildMask(geo.c110); }
@@ -3325,7 +3646,7 @@ async function boot() {
   requestAnimationFrame(frame);
   $("overlay").style.opacity = 0; setTimeout(() => $("overlay").hidden = true, 600);
   loadLevel("l1", "countries-l1.json");
-  getJSON("cities.json").then(c => { CITIES = c; dirty = true; }).catch(() => {});
+  getJSON("cities.json").then(c => { CITIES = c; dirty = true; }).catch(() => {}).finally(startAtUser);
   renderHotspots(); renderLatest();
   try {
     META = await getJSON("articles.json");
