@@ -1,0 +1,88 @@
+name: Collect news
+
+# Every hour: collect the news of the world (GDELT + Google News), place each article
+# where the story happens, translate the headlines (French + English, open source,
+# offline) and publish site + data on the "gh-pages" branch (GitHub Pages).
+on:
+  schedule:
+    - cron: "17 * * * *"       # every hour at :17 (off the hour: GitHub's busy slots)
+  workflow_dispatch:           # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120       # the very first run rebuilds a whole week: allow time
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache GeoNames gazetteer
+        uses: actions/cache@v4
+        with:
+          path: pipeline/.cache
+          key: geonames-${{ github.run_id }}
+          restore-keys: geonames-
+
+      - name: Install the translator (Argos Translate, open source, offline)
+        run: pip install --quiet argostranslate
+
+      - name: Cache translation models
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/argos-translate
+          key: argos-v1-${{ github.run_id }}
+          restore-keys: argos-v1-
+
+      - name: Fetch the previous data (rolling 24 h + the week)
+        run: |
+          mkdir -p prev
+          if git fetch --depth=1 origin gh-pages:gh-pages 2>/dev/null; then
+            git archive gh-pages | tar -x -C prev
+          else
+            echo "first run: no previous data"
+          fi
+
+      - name: Collect
+        env:
+          WNM_OUT: out
+          WNM_PREV: prev/articles.json
+          WNM_PREV_DAYS: prev/none
+          WNM_WEEK_DAYS: "7"
+        run: |
+          # no history yet: rebuild the last 24 h (every 15-min GDELT slice) and the week before
+          if [ ! -f prev/articles.json ]; then export WNM_GKG_BACKFILL=1 WNM_WEEK_BACKFILL=1; fi
+          python pipeline/collect.py
+
+      - name: Translate headlines (only the new ones)
+        env:
+          WNM_OUT: out
+          WNM_PREV: prev/articles.json
+          WNM_PREV_DAYS: prev/none
+          WNM_TR_LANGS: "fr,en"
+        run: |
+          # first run: up to 90 min of translation, then ~25 min per run until everything is done
+          if [ ! -f prev/articles.json ]; then export WNM_TR_BUDGET=5400; else export WNM_TR_BUDGET=1500; fi
+          python pipeline/translate.py || echo "translation skipped this run"
+
+      - name: Add the site
+        run: cp -r web/. out/ && touch out/.nojekyll
+
+      - name: Publish to "gh-pages" (single commit, no history)
+        run: |
+          cd out
+          git init -q -b gh-pages
+          git config user.name "wnm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "news $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
