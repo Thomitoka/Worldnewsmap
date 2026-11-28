@@ -5,9 +5,11 @@ Carte du monde de l'actualité : chaque article est placé là où l'histoire se
 ## Comment ça marche
 
 - **`pipeline/collect.py`** — toutes les heures, récupère les articles de GDELT (toutes les 15 min) et de Google News (≈ 1 400 fils, dont la presse locale ville par ville), les place sur la carte et les classe par thème.
-- **`pipeline/translate.py`** — traduit les titres en français et en anglais avec Argos Translate (open source, hors ligne, gratuit). Seuls les nouveaux titres sont traduits à chaque passage.
+- **Aperçus** — `collect.py` lit aussi, pour chaque article, le court résumé que le journal publie pour les aperçus de lien (`og:description`), sans charger le reste de la page.
+- **`pipeline/translate.py`** — traduit titres et aperçus en français et en anglais avec Argos Translate (open source, hors ligne, gratuit), réparti sur 4 machines en parallèle. Seuls les nouveaux textes sont traduits à chaque passage ; sur Chrome ordinateur, le navigateur complète ce qui reste.
 - **`web/`** — le site (une seule page `index.html` + fonds de carte et noms de lieux).
-- **`.github/workflows/collect.yml`** — le robot GitHub qui fait tout ça toutes les heures et publie site + données sur la branche `gh-pages`.
+- **`.github/workflows/collect.yml`** — le robot GitHub qui fait tout ça toutes les heures (collecte → traduction ×4 → publication) et publie site + données sur la branche `gh-pages`.
+- **`.github/workflows/unpack.yml`** — déposer un `worldnewsmap-bundle.zip` à la racine du dépôt le décompresse et relance une collecte.
 
 ## Mise en route (une seule fois)
 

@@ -29,6 +29,7 @@ import time
 import unicodedata
 import urllib.request
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -1128,7 +1129,19 @@ ISO3 = {"eng": "en", "fra": "fr", "spa": "es", "deu": "de", "ita": "it", "por": 
         "glg": "gl", "eus": "eu", "afr": "af", "pus": "ps", "kur": "ku", "bod": "bo", "lao": "lo"}
 
 
+# country-level articles sit on the country's centre; for these the centre GDELT gives is in the sea
+COUNTRY_POINT = {"GR": (39.2, 22.0), "ID": (-7.3, 110.2), "LY": (27.5, 17.0), "PH": (15.6, 121.0),
+                 "HK": (22.38, 114.13), "HT": (19.0, -72.3), "BS": (25.06, -77.34), "MZ": (-18.0, 35.0),
+                 "GM": (13.45, -15.5), "GW": (12.0, -15.0), "CV": (14.93, -23.51), "GQ": (1.6, 10.4),
+                 "MO": (22.2, 113.55), "GP": (16.25, -61.55), "DK": (55.6, 9.4), "NZ": (-41.5, 172.8),
+                 "JP": (36.2, 138.3), "CL": (-33.5, -70.6), "NO": (61.5, 9.5), "MY": (3.8, 102.2),
+                 "HR": (45.4, 16.0), "IT": (42.8, 12.6), "MV": (4.18, 73.51), "FJ": (-17.8, 178.0)}
+
+
 def make_article(title, url, source, lang, date, place, gz, cat, origin, snippet=""):
+    if place.get("level") == 0 and place.get("cc") in COUNTRY_POINT:
+        la, lo = COUNTRY_POINT[place["cc"]]
+        place = dict(place, lat=la, lon=lo)
     if gz is not None:
         before = place.get("level")
         place = refine_local(title + (" " + snippet[:200] if snippet else ""), place, gz)
@@ -1285,6 +1298,123 @@ def write_archive(current):
     log("archive:", ", ".join(f"{x['day']}={x['count']}" for x in index))
 
 
+# --------------------------------------------------------------------------- #
+# Previews: the short summary each newspaper publishes for link previews
+# (og:description / twitter:description / description), read from the <head>
+# of the article page only, like a chat app unfurling a link.
+# --------------------------------------------------------------------------- #
+PREVIEW_BUDGET = float(os.environ.get("WNM_PREVIEW_BUDGET", "600"))   # seconds per run
+PREVIEW_MAX = int(os.environ.get("WNM_PREVIEW_MAX", "30000"))         # pages per run
+PREVIEW_WORKERS = int(os.environ.get("WNM_PREVIEW_WORKERS", "64"))
+PREVIEW_LEN = 320
+PREVIEW_UA = "Mozilla/5.0 (compatible; WorldNewsMapBot/2.0; link preview; +https://thomitoka.github.io/Worldnewsmap/)"
+_META = re.compile(rb"<meta\b[^>]*>", re.I)
+_ATTR = re.compile(rb"""([a-zA-Z:_-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))""")
+_CHARSET = re.compile(rb"""charset\s*=\s*["']?([\w-]+)""", re.I)
+NO_PREVIEW_HOSTS = ("news.google.com", "youtube.com", "youtu.be", "facebook.com", "x.com", "twitter.com",
+                    "instagram.com", "tiktok.com", "msn.com")
+BOILER = re.compile(r"(?i)^(read (more|the latest)|click here|subscribe|sign up|latest news|breaking news|"
+                    r"actualités?|noticias|nachrichten|notizie)\b|cookies?|javascript|404|page not found|"
+                    r"access denied|captcha|log ?in to")
+
+
+def _head_bytes(url, timeout=7, cap=300_000):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": PREVIEW_UA, "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "en;q=0.8,*;q=0.5", "Accept-Encoding": "gzip"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        if "html" not in (r.headers.get("Content-Type") or "html").lower():
+            return b"", ""
+        gzipped = (r.headers.get("Content-Encoding") or "").lower() == "gzip"
+        buf = b""
+        while len(buf) < cap:
+            chunk = r.read(32768)
+            if not chunk:
+                break
+            buf += chunk
+            if not gzipped and b"</head" in buf[-40000:].lower():
+                break
+        if gzipped:
+            try:
+                buf = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(buf)
+            except Exception:  # noqa: BLE001
+                return b"", ""
+        cs = r.headers.get_content_charset() or ""
+    if not cs:
+        m = _CHARSET.search(buf[:4000])
+        cs = m.group(1).decode("ascii", "ignore") if m else "utf-8"
+    return buf, cs
+
+
+def extract_preview(buf, cs, title=""):
+    end = buf.lower().find(b"</head")
+    head = buf[:end] if end > 0 else buf[:200_000]
+    found = {}
+    for m in _META.finditer(head):
+        attrs = {}
+        for a in _ATTR.finditer(m.group(0)):
+            attrs[a.group(1).lower()] = a.group(3) if a.group(3) is not None else (a.group(4) if a.group(4) is not None else a.group(5))
+        name = (attrs.get(b"property") or attrs.get(b"name") or b"").lower()
+        if name in (b"og:description", b"twitter:description", b"description") and attrs.get(b"content"):
+            found.setdefault(name, attrs[b"content"])
+    for k in (b"og:description", b"twitter:description", b"description"):
+        if k in found:
+            try:
+                txt = found[k].decode(cs, "replace")
+            except LookupError:
+                txt = found[k].decode("utf-8", "replace")
+            txt = clean_text(txt)
+            if len(txt) < 40 or BOILER.search(txt[:80]):
+                continue
+            if title and title_key(txt)[:60] == title_key(title)[:60]:
+                continue                                    # just the headline again
+            if len(txt) > PREVIEW_LEN:
+                txt = txt[:PREVIEW_LEN].rsplit(" ", 1)[0].rstrip(",;:-–—") + "…"
+            return txt
+    return ""
+
+
+def fetch_previews(articles, first_keys):
+    """Fill a["sn"] for articles that have none yet; a["sf"] = 1 marks a page already tried."""
+    from urllib.parse import urlsplit
+    import threading
+    todo = [a for a in articles if not a.get("sn") and not a.get("sf") and a.get("u", "").startswith("http")
+            and not any(h in urlsplit(a["u"]).netloc for h in NO_PREVIEW_HOSTS)]
+    todo.sort(key=lambda a: (url_key(a["u"]) not in first_keys, -a["ts"]))
+    todo = todo[:PREVIEW_MAX]
+    if not todo:
+        return
+    t0 = time.time()
+    per_host, lock = {}, threading.Lock()
+    got = [0, 0]
+
+    def one(a):
+        if time.time() - t0 > PREVIEW_BUDGET:
+            return
+        host = urlsplit(a["u"]).netloc.lower()
+        with lock:
+            sem = per_host.setdefault(host, threading.Semaphore(3))   # be gentle with each site
+        with sem:
+            if time.time() - t0 > PREVIEW_BUDGET:
+                return
+            a["sf"] = 1
+            try:
+                buf, cs = _head_bytes(a["u"])
+                txt = extract_preview(buf, cs, a.get("t", "")) if buf else ""
+            except Exception:  # noqa: BLE001
+                txt = ""
+            if txt:
+                a["sn"] = txt
+                got[0] += 1
+            got[1] += 1
+
+    with ThreadPoolExecutor(PREVIEW_WORKERS) as ex:
+        list(ex.map(one, todo))
+    log(f"previews: {got[0]} found on {got[1]} pages in {time.time() - t0:.0f}s "
+        f"({len(todo) - got[1]} left for the next run)")
+    STATS["previews"] = {"found": got[0], "tried": got[1], "queued": len(todo)}
+
+
 def main():
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
@@ -1348,6 +1478,27 @@ def main():
         merged.append(a)
 
     merged = cap_per_hour(merged, cutoff)
+    # previews already found (or tried) by earlier runs stay with their article
+    known_sn = {}
+    for a in prev + prev_week:
+        if a.get("sn") or a.get("sf"):
+            known_sn[url_key(a["u"])] = (a.get("sn", ""), a.get("sf", 0))
+    for a in merged + older:
+        if not a.get("sn"):
+            sn, sf = known_sn.get(url_key(a["u"]), ("", 0))
+            if sn:
+                a["sn"] = sn
+            if sf:
+                a["sf"] = 1
+    if PREVIEW_BUDGET > 0:
+        first = {url_key(a["u"]) for a in cap_per_hour(list(merged), cutoff, OVERVIEW_MAX)}
+        try:
+            fetch_previews(merged + older, first)
+        except Exception as e:  # noqa: BLE001
+            log("previews failed:", e)
+    for a in merged + older:
+        if not a.get("sn"):
+            a.pop("sn", None)
     # the previous run's full set lives in the tiles: read them back as "prev" next time
     write_tiles(merged)
     full = merged

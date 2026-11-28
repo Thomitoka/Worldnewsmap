@@ -1,50 +1,49 @@
 """
-World News Map - headline translation (free, open source, runs in the collector).
+World News Map - translation of headlines and previews (free, open source, offline).
 
-Every headline is translated once into French and English with Argos Translate
-(offline neural models, OPUS-MT data, CC BY 4.0 / MIT), then remembered:
-the next runs only translate the new articles.
+Every headline, and the short preview under it, is translated once into French and
+English with Argos Translate (OPUS-MT models run by CTranslate2), then remembered:
+later runs only translate what is new.
 
-Output, next to each article file, an array aligned with its "articles" list
-("" = show the original):
-    tr/fr.json, tr/en.json                 for articles.json (live 24 h)
-    days/YYYY-MM-DD.fr.json / .en.json     for the daily archive
+The work can be split over several machines (GitHub Actions matrix):
+
+    translate.py plan              what is already known + what is left to do  -> WORK/
+    translate.py shard I N         translate the I-th of N slices of the work   -> WORK/part-I.json
+    translate.py merge             known + all parts -> side files next to each article file
+    translate.py                   the three steps on one machine
+
+Side files, aligned with the "articles" list of each file ("" = show the original):
+    tr/fr.json  (for articles.json)   tiles/<id>.fr.json   tiles7/<id>.fr.json   overview7.fr.json
+    { "t": [headline translations], "s": [preview translations] }
 
 Env:
     WNM_OUT            folder written by collect.py (default ../out)
-    WNM_PREV           previous articles.json (its tr/ folder sits next to it)
-    WNM_PREV_DAYS      previous days/ folder
+    WNM_PREV           previous articles.json (its tr/, tiles/, tiles7/ sit next to it)
+    WNM_WORK           work folder (default OUT/../work)
     WNM_TR_LANGS       target languages (default "fr,en")
-    WNM_TR_BUDGET      seconds of translation per run (default 900)
-    WNM_TR_SOURCES     source languages to install (default: the common ones)
+    WNM_TR_BUDGET      seconds of translation for this machine (default 900)
 """
 import json
 import os
 import re
 import sys
 import time
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("WNM_OUT", os.path.join(os.path.dirname(HERE), "out"))
 PREV = os.environ.get("WNM_PREV", "")
-PREV_DAYS = os.environ.get("WNM_PREV_DAYS", "")
+WORK = os.environ.get("WNM_WORK", os.path.join(os.path.dirname(os.path.abspath(OUT)), "work"))
 LANGS = [x for x in os.environ.get("WNM_TR_LANGS", "fr,en").split(",") if x]
 BUDGET = float(os.environ.get("WNM_TR_BUDGET", "900"))
-SOURCES = os.environ.get(
-    "WNM_TR_SOURCES",
-    "es,zh,it,fr,pt,de,ru,ar,el,tr,vi,uk,id,ro,ko,nl,pl,ja,hi,nb,th,sv,cs,he,hu,bn,bg,sk,sl,fi,da,ca,fa,lt,lv,et,sq,az,ur,ms",
-).split(",")
+SNIP_LEN = 320
 # our article language codes -> Argos codes
-ALIAS = {"no": "nb", "nn": "nb", "zt": "zh", "iw": "he", "in": "id", "fil": "tl", "tl": "tl"}
+ALIAS = {"no": "nb", "nn": "nb", "zt": "zh", "iw": "he", "in": "id", "fil": "tl"}
 T0 = time.time()
 
 
 def log(*a):
     print("[translate]", *a, flush=True)
-
-
-def key(a):
-    return a.get("u") or a.get("t", "")
 
 
 def load(path, default=None):
@@ -55,8 +54,27 @@ def load(path, default=None):
         return default
 
 
+def dump(path, obj):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, ensure_ascii=False, separators=(",", ":"))
+
+
+def tkey(a):
+    return a.get("u") or a.get("t", "")
+
+
+def skey(a):
+    return "s\x1f" + tkey(a)
+
+
+def src_lang(a):
+    l = a.get("l") or ""
+    return ALIAS.get(l, l)
+
+
 def side(path, lang):
-    """days/2026-11-24.json -> days/2026-11-24.fr.json ; articles.json -> tr/fr.json"""
+    """articles.json -> tr/fr.json ; tiles/2-0-0.json -> tiles/2-0-0.fr.json"""
     d, f = os.path.split(path)
     if f == "articles.json":
         return os.path.join(d, "tr", lang + ".json")
@@ -69,55 +87,111 @@ def tiles_of(tdir):
     return [os.path.join(tdir, f) for f in sorted(os.listdir(tdir)) if re.fullmatch(r"\d+-\d+-\d+\.json", f)]
 
 
-def remember(known, articles_path, lang):
-    data = load(articles_path, {}) or {}
-    arts = data.get("articles", []) if isinstance(data, dict) else []
-    tr = (load(side(articles_path, lang), {}) or {}).get("t", [])
-    n = 0
-    for a, t in zip(arts, tr):
-        if t:
-            known[key(a)] = t
-            n += 1
-    return n
+def article_files(base):
+    """Every file holding articles under `base`, overview first."""
+    out = []
+    for f in ("articles.json", "overview7.json"):
+        if os.path.exists(os.path.join(base, f)):
+            out.append(os.path.join(base, f))
+    return out + tiles_of(os.path.join(base, "tiles")) + tiles_of(os.path.join(base, "tiles7"))
+
+
+def arts_of(path):
+    return (load(path, {}) or {}).get("articles", [])
 
 
 # --------------------------------------------------------------------------- #
-# Engine: Argos packages driven directly through CTranslate2, in big batches
+# 1. plan
+# --------------------------------------------------------------------------- #
+def plan():
+    files = article_files(OUT)
+    if not files:
+        log("no articles, nothing to do")
+        dump(os.path.join(WORK, "known.json"), {l: {} for l in LANGS})
+        dump(os.path.join(WORK, "todo.json"), [])
+        return
+    # what earlier runs already translated
+    old = {l: {} for l in LANGS}
+    if PREV and os.path.exists(PREV):
+        for path in article_files(os.path.dirname(PREV)):
+            arts = arts_of(path)
+            for l in LANGS:
+                sd = load(side(path, l), {}) or {}
+                for a, t in zip(arts, sd.get("t", [])):
+                    if t:
+                        old[l][tkey(a)] = t
+                for a, t in zip(arts, sd.get("s", []) or []):
+                    if t:
+                        old[l][skey(a)] = t
+    log("kept from earlier runs:", {l: len(v) for l, v in old.items()})
+
+    known = {l: {} for l in LANGS}
+    todo, seen = [], set()
+    overview = set()
+    for i, path in enumerate(files):
+        for a in arts_of(path):
+            if i == 0:
+                overview.add(tkey(a))
+            src = src_lang(a)
+            items = [(tkey(a), a.get("t", ""))]
+            if a.get("sn"):
+                items.append((skey(a), a["sn"][:SNIP_LEN]))
+            for k, text in items:
+                if k in seen or not text:
+                    continue
+                seen.add(k)
+                need = False
+                for l in LANGS:
+                    if l == src:
+                        continue
+                    if k in old[l]:
+                        known[l][k] = old[l][k]
+                    else:
+                        need = True
+                if need:
+                    todo.append([k, src, text, a.get("ts", 0)])
+    # what people see first: world view headlines, then its previews, then the newest of the rest
+    is_snip = lambda k: k.startswith("s\x1f")  # noqa: E731
+    base = lambda k: k[2:] if is_snip(k) else k  # noqa: E731
+    todo.sort(key=lambda x: (base(x[0]) not in overview, is_snip(x[0]), -x[3]))
+    todo = [x[:3] for x in todo]
+    dump(os.path.join(WORK, "known.json"), known)
+    dump(os.path.join(WORK, "todo.json"), todo)
+    log(f"plan: {len(todo)} texts to translate "
+        f"({sum(1 for x in todo if x[0].startswith(chr(115) + chr(31)))} previews), "
+        f"{sum(len(v) for v in known.values())} already known")
+
+
+# --------------------------------------------------------------------------- #
+# 2. translate (Argos packages driven directly through CTranslate2)
 # --------------------------------------------------------------------------- #
 class Engine:
-    def __init__(self):
+    def __init__(self, sources):
         import argostranslate.package as pkgmod
         import ctranslate2  # noqa: F401
-        self.pkgmod = pkgmod
+        self.pk = pkgmod
         self.models = {}
-        self.ensure()
-
-    def ensure(self):
-        pk = self.pkgmod
-        want = set()
-        for s in SOURCES:
-            want.add((ALIAS.get(s, s), "en"))
-        for t in LANGS:
-            if t != "en":
-                want.add(("en", t))
-        installed = {(p.from_code, p.to_code) for p in pk.get_installed_packages()}
-        missing = [w for w in want if w not in installed and w[0] != w[1]]
+        self.compute = {}
+        want = {(s, "en") for s in sources if s and s != "en"}
+        want |= {("en", t) for t in LANGS if t != "en"}
+        installed = {(p.from_code, p.to_code) for p in pkgmod.get_installed_packages()}
+        missing = sorted(w for w in want if w not in installed and w[0] != w[1])
         if missing:
             try:
-                pk.update_package_index()
-                avail = {(p.from_code, p.to_code): p for p in pk.get_available_packages()}
+                pkgmod.update_package_index()
+                avail = {(p.from_code, p.to_code): p for p in pkgmod.get_available_packages()}
             except Exception as e:  # noqa: BLE001
                 log("package index unavailable:", e)
                 avail = {}
-            for w in sorted(missing):
+            for w in missing:
                 if w in avail:
                     try:
-                        pk.install_from_path(avail[w].download())
+                        pkgmod.install_from_path(avail[w].download())
                         log("installed", w)
                     except Exception as e:  # noqa: BLE001
                         log("cannot install", w, e)
-        self.pkgs = {(p.from_code, p.to_code): p for p in pk.get_installed_packages()}
-        log("models:", len(self.pkgs))
+        self.pkgs = {(p.from_code, p.to_code): p for p in pkgmod.get_installed_packages()}
+        log("models ready:", len(self.pkgs), f"({time.time() - T0:.0f}s)")
 
     def has(self, f, t):
         return (f, t) in self.pkgs
@@ -127,37 +201,55 @@ class Engine:
         m = self.models.get((f, t))
         if m is None:
             p = self.pkgs[(f, t)]
-            tr = ctranslate2.Translator(str(p.package_path / "model"), device="cpu",
-                                        inter_threads=1, intra_threads=os.cpu_count() or 2,
-                                        compute_type="int8")
+            tr = ctranslate2.Translator(str(p.package_path / "model"), device="cpu", inter_threads=1,
+                                        intra_threads=os.cpu_count() or 2,
+                                        compute_type=self.compute.get((f, t), "int8"))
             m = self.models[(f, t)] = (p, tr)
         return m
 
     def free(self, f, t):
         self.models.pop((f, t), None)
 
-    def run(self, texts, f, t):
-        """Translate a list of short texts (headlines) from f to t."""
+    def safer(self, f, t):
+        """Switch a model to full precision (some CPUs give broken int8 output for some models)."""
+        if self.compute.get((f, t)) == "float32":
+            return False
+        self.compute[(f, t)] = "float32"
+        self.free(f, t)
+        return True
+
+    def run(self, texts, f, t, beam=2):
         if not texts:
             return []
         p, tr = self._model(f, t)
         toks = [p.tokenizer.encode(x) for x in texts]
+        longest = max(len(x) for x in toks)
         prefix = [[p.target_prefix]] * len(toks) if p.target_prefix else None
         res = tr.translate_batch(toks, target_prefix=prefix, replace_unknowns=True,
-                                 max_batch_size=2048, batch_type="tokens", beam_size=2,
-                                 max_decoding_length=160, length_penalty=0.2)
+                                 max_batch_size=3072, batch_type="tokens", beam_size=beam,
+                                 max_decoding_length=min(400, int(longest * 2.2) + 12),
+                                 no_repeat_ngram_size=4, length_penalty=0.2)
         out = []
         for r in res:
             v = p.tokenizer.decode(r.hypotheses[0])
             if p.target_prefix and v.startswith(p.target_prefix):
                 v = v[len(p.target_prefix):]
-            out.append(v.strip())
+            out.append(tidy(v))
         return out
+
+
+def tidy(v):
+    """Spacing left by the tokenizer: l ' absence -> l'absence, word , word -> word, word."""
+    v = re.sub(r"(\w) ?(['’]) ?(\w)", r"\1\2\3", v)
+    v = re.sub(r"\s+([,.])(?=\s|$)", r"\1", v)
+    v = re.sub(r"([“(]) ", r"\1", v)
+    v = re.sub(r" ([”)])", r"\1", v)
+    return re.sub(r"\s{2,}", " ", v).strip()
 
 
 def plausible(src, dst):
     """Drop broken outputs (loops, empty, absurd length)."""
-    if not dst or len(dst) < 4:
+    if not dst or len(dst) < 4 or dst.strip("_ .") == "":
         return False
     wide = sum(1 for ch in src if ord(ch) > 0x2E80)        # CJK / Thai: few characters, many words
     if len(dst) > (6 if wide > len(src) / 3 else 3) * len(src) + 40:
@@ -165,141 +257,153 @@ def plausible(src, dst):
     w = dst.lower().split()
     if len(w) >= 6 and len(set(w)) < len(w) / 3:
         return False
+    if re.search(r"(\w)\1{6,}", dst):
+        return False
     return True
 
 
-def run_pass(eng, todo, known):
-    done = 0
-    # one model in memory at a time: all headlines of one language, then the next
+def translate_items(eng, items, deadline):
+    """items: [key, src, text] -> {lang: {key: text}}
+
+    Language by language, chunk by chunk: each chunk goes into English (the pivot) and straight on
+    into the other languages, so whatever is done when time runs out is complete."""
+    res = {l: {} for l in LANGS}
+    CH = 192
     by = {}
-    for k, (src, t) in todo.items():
-        by.setdefault(src, []).append((k, t))
-    english = {}                               # key -> English text (pivot)
-    CH = 400
+    for k, src, text in items:
+        by.setdefault(src, []).append((k, text))
+
+    def run_checked(texts, f, t, beam):
+        out = eng.run(texts, f, t, beam=beam)
+        ok = [plausible(a, b) for a, b in zip(texts, out)]
+        key = (f, t)
+        if key not in checked and len(texts) >= 20:
+            checked.add(key)
+            if sum(ok) < 0.6 * len(ok):
+                log(f"  {f}->{t}: only {sum(ok)}/{len(ok)} usable, e.g. {texts[0][:60]!r} -> {out[0][:80]!r}")
+                if eng.safer(f, t):
+                    out = eng.run(texts, f, t, beam=beam)
+                    ok = [plausible(a, b) for a, b in zip(texts, out)]
+                    log(f"  {f}->{t}: full precision -> {sum(ok)}/{len(ok)} usable")
+        return out, ok
+
+    checked = set()
     for src in sorted(by, key=lambda s: -len(by[s])):
-        lst = by[src]
-        if src == "en":
-            for k, t in lst:
-                english[k] = t
-            continue
-        if "en" in known:                      # already pivoted to English by an earlier run
-            for k, t in lst:
-                if k in known["en"]:
-                    english[k] = known["en"][k]
-            lst = [(k, t) for k, t in lst if k not in known["en"]]
-            if not lst:
-                continue
-        if not eng.has(src, "en"):
-            continue                           # unknown language: keep the original
+        lst = sorted(by[src], key=lambda x: len(x[1]))       # similar lengths batch well
+        if src != "en" and not eng.has(src, "en"):
+            continue                                          # no model: shown as written
+        t1, n_done = time.time(), 0
         for i in range(0, len(lst), CH):
-            if time.time() - T0 > BUDGET:
+            if time.time() > deadline:
                 break
             part = lst[i:i + CH]
+            beam = 1 if any(k.startswith("s\x1f") for k, _ in part) else 2
             try:
-                out = eng.run([t for _, t in part], src, "en")
+                if src == "en":
+                    eng_txt = {k: t for k, t in part}
+                else:
+                    out, ok = run_checked([t for _, t in part], src, "en", beam)
+                    eng_txt = {k: o for (k, _), o, g in zip(part, out, ok) if g}
+                    if "en" in res:
+                        res["en"].update(eng_txt)
+                for lang in LANGS:
+                    if lang in ("en", src) or not eng.has("en", lang) or not eng_txt:
+                        continue
+                    ks = list(eng_txt)
+                    out, ok = run_checked([eng_txt[k] for k in ks], "en", lang, beam)
+                    for k, o, g in zip(ks, out, ok):
+                        if g:
+                            res[lang][k] = o
             except Exception as e:  # noqa: BLE001
                 log("fail", src, e)
                 break
-            for (k, t), o in zip(part, out):
-                if plausible(t, o):
-                    english[k] = o
-                    if "en" in known:
-                        known["en"][k] = o
-            done += len(part)
-        eng.free(src, "en")
-        log(f"  {src}: {len(lst)} -> en  ({time.time() - T0:.0f}s)")
-    src_of = {k: src for k, (src, _) in todo.items()}
-    for lang in LANGS:
-        if lang == "en" or not eng.has("en", lang):
-            continue
-        need = [(k, e) for k, e in english.items() if src_of.get(k) != lang and k not in known[lang]]
-        for i in range(0, len(need), CH):
-            if time.time() - T0 > BUDGET:
-                log("time budget reached; the rest will be translated next run")
-                break
-            part = need[i:i + CH]
-            try:
-                out = eng.run([e for _, e in part], "en", lang)
-            except Exception as e:  # noqa: BLE001
-                log("fail en", lang, e)
-                break
-            for (k, e), o in zip(part, out):
-                if plausible(e, o):
-                    known[lang][k] = o
-        eng.free("en", lang)
-        log(f"  en -> {lang}: {len(need)}  ({time.time() - T0:.0f}s)")
-
-    return done
+            n_done += len(part)
+        if src != "en":
+            eng.free(src, "en")
+        log(f"  {src}: {n_done}/{len(lst)} in {time.time() - t1:.0f}s")
+        if time.time() > deadline:
+            break
+    return res
 
 
-def main():
-    live_path = os.path.join(OUT, "articles.json")
-    live = (load(live_path, {}) or {}).get("articles", [])
-    tile_paths = tiles_of(os.path.join(OUT, "tiles")) + tiles_of(os.path.join(OUT, "tiles7"))
-    if tile_paths:                                  # the full set, the overview is a part of it
-        live = [a for tp in tile_paths for a in (load(tp, {}) or {}).get("articles", [])]
-    day_paths = []
-    ddir = os.path.join(OUT, "days")
-    if os.path.isdir(ddir):
-        day_paths = [os.path.join(ddir, f) for f in sorted(os.listdir(ddir))
-                     if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f)]
-    if not live:
-        log("no articles, nothing to do")
-        return
+def shard(i, n):
+    todo = load(os.path.join(WORK, "todo.json"), []) or []
+    mine = [x for x in todo if zlib.crc32(x[0].encode("utf-8")) % n == i]
+    log(f"shard {i}/{n}: {len(mine)} of {len(todo)} texts")
+    res = {l: {} for l in LANGS}
+    if mine:
+        try:
+            eng = Engine({x[1] for x in mine})
+        except Exception as e:  # noqa: BLE001
+            log("translation engine unavailable:", e)
+            eng = None
+        if eng:
+            deadline = time.time() + BUDGET
+            # in rounds, so that when time runs out the most viewed texts are done in every language
+            step = 20000
+            for r in range(0, len(mine), step):
+                if time.time() > deadline:
+                    log("time budget reached; the rest will be translated next run")
+                    break
+                got = translate_items(eng, mine[r:r + step], deadline)
+                for l in LANGS:
+                    res[l].update(got[l])
+    dump(os.path.join(WORK, f"part-{i}.json"), res)
+    log(f"shard {i}: {sum(len(v) for v in res.values())} translations in {time.time() - T0:.0f}s")
 
-    # 1. what we already know (previous runs)
-    known = {lang: {} for lang in LANGS}
-    for lang in LANGS:
-        n = 0
-        if PREV and os.path.exists(PREV):
-            n += remember(known[lang], PREV, lang)
-            for tp in tiles_of(os.path.join(os.path.dirname(PREV), "tiles")) + tiles_of(os.path.join(os.path.dirname(PREV), "tiles7")):
-                n += remember(known[lang], tp, lang)
-        if PREV_DAYS and os.path.isdir(PREV_DAYS):
-            for f in os.listdir(PREV_DAYS):
-                if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", f):
-                    n += remember(known[lang], os.path.join(PREV_DAYS, f), lang)
-        log(f"{lang}: {n} translations kept from previous runs")
 
-    # 2. translate what is new, newest first, within the time budget
-    todo = {}
-    for a in sorted(live, key=lambda a: -a.get("ts", 0)):
-        src = ALIAS.get(a.get("l") or "", a.get("l") or "")
-        k = key(a)
-        if any(src != lang and k not in known[lang] for lang in LANGS) and a.get("t"):
-            todo[k] = (src, a["t"])
-    overview_keys = {key(a) for a in (load(live_path, {}) or {}).get("articles", [])}
-    log(f"{len(todo)} headlines to translate")
+# --------------------------------------------------------------------------- #
+# 3. merge
+# --------------------------------------------------------------------------- #
+def merge():
+    known = load(os.path.join(WORK, "known.json"), {}) or {}
+    for l in LANGS:
+        known.setdefault(l, {})
+    parts = sorted(f for f in os.listdir(WORK) if re.fullmatch(r"part-\d+\.json", f)) if os.path.isdir(WORK) else []
+    for f in parts:
+        got = load(os.path.join(WORK, f), {}) or {}
+        for l in LANGS:
+            known[l].update(got.get(l, {}))
+    files = article_files(OUT)
+    total = {l: [0, 0] for l in LANGS}
+    snips = {l: [0, 0] for l in LANGS}
+    for path in files:
+        arts = arts_of(path)
+        for l in LANGS:
+            t_arr, s_arr = [], []
+            for a in arts:
+                own = src_lang(a) == l
+                t_arr.append("" if own else tidy(known[l].get(tkey(a), "")))
+                s_arr.append("" if own or not a.get("sn") else tidy(known[l].get(skey(a), "")))
+                if "/tiles" in path.replace("\\", "/"):
+                    if not own:
+                        total[l][0] += 1
+                        total[l][1] += bool(t_arr[-1])
+                        if a.get("sn"):
+                            snips[l][0] += 1
+                            snips[l][1] += bool(s_arr[-1])
+            obj = {"t": t_arr}
+            if any(s_arr):
+                obj["s"] = s_arr
+            dump(side(path, l), obj)
+    log("merged", len(parts), "parts;",
+        "headlines", {l: f"{v[1]}/{v[0]}" for l, v in total.items()},
+        "previews", {l: f"{v[1]}/{v[0]}" for l, v in snips.items()})
 
-    try:
-        eng = Engine() if todo else None
-    except Exception as e:  # noqa: BLE001
-        log("translation engine unavailable:", e)
-        eng = None
 
-    done = 0
-    if eng:
-        # first what the world view shows, then the rest of the tiles
-        first = {k: v for k, v in todo.items() if k in overview_keys}
-        rest = {k: v for k, v in todo.items() if k not in overview_keys}
-        for part in (first, rest):
-            if part and time.time() - T0 < BUDGET:
-                done += run_pass(eng, part, known)
-
-    # 3. write aligned side files
-    ov7 = os.path.join(OUT, "overview7.json")
-    for path in [live_path] + ([ov7] if os.path.exists(ov7) else []) + tile_paths + day_paths:
-        arts = (load(path, {}) or {}).get("articles", [])
-        for lang in LANGS:
-            arr = [known[lang].get(key(a), "") if (ALIAS.get(a.get("l") or "", a.get("l") or "") != lang) else ""
-                   for a in arts]
-            sp = side(path, lang)
-            os.makedirs(os.path.dirname(sp), exist_ok=True)
-            with open(sp, "w", encoding="utf-8") as fh:
-                json.dump({"t": arr}, fh, ensure_ascii=False, separators=(",", ":"))
-    cover = {lang: sum(1 for a in live if known[lang].get(key(a))) for lang in LANGS}
-    log(f"translated {done} new headlines in {time.time() - T0:.0f}s; coverage {cover} of {len(live)}")
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "all"
+    if cmd == "plan":
+        plan()
+    elif cmd == "shard":
+        shard(int(argv[2]), int(argv[3]))
+    elif cmd == "merge":
+        merge()
+    else:
+        plan()
+        shard(0, 1)
+        merge()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv))

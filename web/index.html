@@ -189,6 +189,11 @@ button.row:hover, .row.news:hover { background: var(--hover); }
 .row .txt { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
 .row .t { font: 600 15px/1.35 var(--font); color: var(--label); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .row .s { margin-top: 3px; font: 400 12.5px var(--font); color: var(--label-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .txt.has-snip { cursor: pointer; }
+.row.open .snip { -webkit-line-clamp: unset; display: block; color: var(--label); }
+.row .more { display: none; margin-top: 8px; font: 600 13px var(--font); color: var(--label); text-decoration: none; }
+.row .more:hover { text-decoration: underline; }
+.row.open .more { display: inline-block; }
 .row .snip { margin-top: 4px; font: 400 13.5px/1.45 var(--font); color: var(--label-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .row .end { flex: none; display: flex; align-items: center; gap: 6px; align-self: center; font: 600 13px var(--font); color: var(--label-2); font-variant-numeric: tabular-nums; }
 .row .end svg { width: 7px; height: 12px; color: var(--label-3); }
@@ -458,6 +463,7 @@ body::before { display: none; }
 .ph-sub { margin: 0; font: 400 13px var(--font); color: var(--label-2); }
 .ph-lead { margin: 12px 0 0; font: 750 40px/1.02 var(--display); font-stretch: 78%; letter-spacing: -.004em; text-wrap: balance; color: var(--label); overflow-wrap: anywhere; }
 .ph-lead.long { font-size: 33px; line-height: 1.05; }
+.ph-sn { margin: 10px 0 0; font: 400 15px/1.55 var(--font); color: var(--label-2); max-width: 62ch; }
 .ph-src { margin-top: 12px; font: 400 13px var(--font); color: var(--label-3); }
 .ph-src a { color: var(--label); font-weight: 600; text-decoration: none; }
 .ph-src a:hover { text-decoration: underline; }
@@ -486,7 +492,7 @@ body::before { display: none; }
 /* motion: the page settles in under the headline */
 @keyframes wnmRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 #place.enter .ph-kick, #place.enter .ph-bar { animation: wnmRise .35s cubic-bezier(.2,.8,.2,1) both; }
-#place.enter .ph-src, #place.enter .mix { animation: wnmRise .4s .12s cubic-bezier(.2,.8,.2,1) both; }
+#place.enter .ph-sn, #place.enter .ph-src, #place.enter .mix { animation: wnmRise .4s .12s cubic-bezier(.2,.8,.2,1) both; }
 #place.enter .actions, #place.enter .tabs-wrap { animation: wnmRise .4s .18s cubic-bezier(.2,.8,.2,1) both; }
 #place.enter #list { animation: wnmRise .45s .24s cubic-bezier(.2,.8,.2,1) both; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
@@ -772,6 +778,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
         <button class="xbtn" id="pClose" data-i18n-label="close"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M2 2l8 8M10 2 2 10"/></svg></button></div>
       <div class="ph-kick"><b class="ph-title" id="pTitle">—</b><span class="ph-sub" id="pMeta"></span><span class="ph-kind" id="pKind" hidden></span></div>
       <h2 class="ph-lead" id="pLead"></h2>
+      <p class="ph-sn" id="pLeadSn" hidden></p>
       <div class="ph-src" id="pLeadSrc"></div>
     </div>
     <div class="mix" id="mixBox"><div class="mix-h" data-i18n="coverage">Coverage</div><div class="cover-bar" id="mixbar"></div><svg class="donut" id="donut" viewBox="0 0 58 58"></svg><div class="mx"><div class="mixkey" id="mixkey"></div><canvas class="spark" id="spark"></canvas></div></div>
@@ -885,7 +892,8 @@ async function getJSON(name) {
 function prepCountries(topo, merged) {
   const feats = topojson.feature(topo, topo.objects.countries).features;
   const parts = [];
-  for (const f of feats) {
+  for (let fi = 0; fi < feats.length; fi++) {
+    const f = feats[fi];
     // a few source polygons (e.g. Maldives at 1:10m) are wound backwards and would cover the planet
     if (d3.geoArea(f) > 2 * Math.PI) {
       const g = f.geometry;
@@ -895,7 +903,7 @@ function prepCountries(topo, merged) {
     // split countries into their separate landmasses so off-screen islands are skipped
     const polys = f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : f.geometry.type === "Polygon" ? [f.geometry.coordinates] : [];
     for (const coords of polys) {
-      const part = { type: "Feature", geometry: { type: "Polygon", coordinates: coords } };
+      const part = { type: "Feature", geometry: { type: "Polygon", coordinates: coords }, ci: fi + 1 };
       const c = d3.geoCentroid(part), b = d3.geoBounds(part);
       let r = 0;
       for (const q of [[b[0][0], b[0][1]], [b[1][0], b[0][1]], [b[0][0], b[1][1]], [b[1][0], b[1][1]]]) r = Math.max(r, d3.geoDistance(c, q));
@@ -912,9 +920,33 @@ function prepCountries(topo, merged) {
 function loadLevel(name, file) {
   if (geo[name] || geo.loading[name]) return;
   geo.loading[name] = true;
-  getJSON(file).then(t => { geo[name] = prepCountries(t); dirty = true; }).catch(e => console.warn(file, e));
+  getJSON(file).then(t => {
+    geo[name] = prepCountries(t); dirty = true;
+    // finer borders: redo the piles on them (once, when the map is still)
+    if (name === "l1" && buildMask(geo.l1) && A.length) setTimeout(() => prepArticles(A), 50);
+  }).catch(e => console.warn(file, e));
 }
 
+/* Which country each 0.25° cell of the world belongs to (0 = sea), drawn once from the borders. */
+const MASK = { w: 1440, h: 720, data: null, src: null };
+function buildMask(g) {
+  if (!g || !g.feats || MASK.src === g) return false;
+  try {
+    const c = document.createElement("canvas"); c.width = MASK.w; c.height = MASK.h;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    const path = d3.geoPath(d3.geoEquirectangular().scale(MASK.w / (2 * Math.PI)).translate([MASK.w / 2, MASK.h / 2]), x);
+    for (const f of g.feats) { if (!f.ci) continue; x.fillStyle = `rgb(${f.ci & 255},${f.ci >> 8},255)`; x.beginPath(); path(f); x.fill(); }
+    const px = x.getImageData(0, 0, MASK.w, MASK.h).data, d = new Uint16Array(MASK.w * MASK.h);
+    for (let i = 0, j = 0; i < d.length; i++, j += 4) if (px[j + 2] === 255 && px[j + 3] === 255) d[i] = px[j] | (px[j + 1] << 8);
+    MASK.data = d; MASK.src = g;
+    return true;
+  } catch (e) { return false; }
+}
+function maskAt(lat, lon) {
+  if (!MASK.data) return 0;
+  const x = Math.floor(((((lon + 180) % 360) + 360) % 360) / 360 * MASK.w), y = Math.floor((90 - lat) / 180 * MASK.h);
+  return y < 0 || y >= MASK.h ? 0 : MASK.data[y * MASK.w + x];
+}
 function prepArticles(raw) {
   // Stack pins that share a point (country- or city-level) in a golden-angle spiral, like
   // real pins pushed in next to each other.
@@ -929,12 +961,29 @@ function prepArticles(raw) {
   for (const idx of groups.values()) {
     if (idx.length < 2) continue;
     idx.sort((x, y) => A[y].ts - A[x].ts);
+    const a0 = A[idx[0]], onLand = MASK.data && a0.pr <= 1;
+    const home = onLand ? maskAt(a0.lat, a0.lon) : 0;   // the country under the point (0: it is in the sea)
+    let slot = 0;
     idx.forEach((i, n) => {
-      if (n === 0) return;
-      const a = A[i], s = step[a.pr] ?? 0.05, maxR = [1.6, 0.45, 0.045, 0.012][a.pr] ?? 0.05;
-      const r = Math.min(s * Math.sqrt(n), maxR * Math.sqrt(n / idx.length)), t = n * 2.39996;
-      a.plat = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t)));
-      a.plon = a.lon + (r * Math.cos(t)) / Math.max(0.2, Math.cos(a.lat * Math.PI / 180));
+      const a = A[i], s = step[a.pr] ?? 0.05, maxR = [1.6, 0.45, 0.045, 0.012][a.pr] ?? 0.05, cl = Math.max(0.2, Math.cos(a.lat * Math.PI / 180));
+      delete a.plat; delete a.plon;
+      if (!onLand) {
+        if (n === 0) return;
+        const r = Math.min(s * Math.sqrt(n), maxR * Math.sqrt(n / idx.length)), t = n * 2.39996;
+        a.plat = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t)));
+        a.plon = a.lon + (r * Math.cos(t)) / cl;
+        return;
+      }
+      // walk out along the spiral to the next spot on the same country (any land for a point at sea)
+      for (let tries = 0; tries < 48; tries++, slot++) {
+        const r = slot === 0 ? 0 : Math.min(s * Math.sqrt(slot), maxR * 2.2, maxR * 1.25 * Math.sqrt(slot / idx.length) + s * 0.5), t = slot * 2.39996;
+        const la = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))), lo = a.lon + (r * Math.cos(t)) / cl;
+        const c = maskAt(la, lo);
+        if (home ? c === home : c > 0) { if (r) { a.plat = la; a.plon = lo; } slot++; return; }
+      }
+      // a small country, or no land in reach: a tight pile on the point itself
+      const r = 0.02 * Math.sqrt(n), t = n * 2.39996;
+      a.plat = a.lat + r * Math.sin(t); a.plon = a.lon + (r * Math.cos(t)) / cl;
     });
   }
   N = A.length;
@@ -1455,7 +1504,7 @@ const WORDS = {
     tLive: "Live", tLiveLong: "Live · last 24 h", tHour: "Last hour", tToday: "Today", tYesterday: "Yesterday", tWeek: "7 days", tDate: "Date…", tFine: "Fine-tune",
     secTop: "Top stories", secTopSub: "Where the world is talking", secWire: "Wire", backFeed: "Back",
     prevPlace: "Previous place", nextPlace: "Next place", placeOf: "{i} / {n} · most talked-about places", placeOther: "Next: the most talked-about places",
-    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
+    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
     savedEmptyText: "Follow a place or bookmark an article: it will show up here.", styleNews: "Light", styleNewsDark: "Dark", updatedAt: "Updated {t}", backLive: "Back to live", live: "Live", prevMonth: "Previous month", nextMonth: "Next month",
     archiveNote: "Past days come from the daily archive (last 14 days).", noArchive: "Only the last 24 hours are available for now.", loadingDay: "Loading the day…", dayFail: "This day couldn't be loaded.",
     clearTopics: "Clear", resetFilters: "Reset filters", nothingHere: "Nothing reported here — try a busier spot", noPlace: "No place found. The map shows the headlines that match.",
@@ -1489,7 +1538,7 @@ const WORDS = {
     tLive: "En direct", tLiveLong: "En direct · 24 dernières heures", tHour: "Dernière heure", tToday: "Aujourd’hui", tYesterday: "Hier", tWeek: "7 jours", tDate: "Date…", tFine: "Régler finement",
     secTop: "À la une", secTopSub: "Les lieux dont on parle le plus", secWire: "Dépêches", backFeed: "Retour",
     prevPlace: "Lieu précédent", nextPlace: "Lieu suivant", placeOf: "{i} / {n} · les lieux dont on parle le plus", placeOther: "Ensuite : les lieux dont on parle le plus",
-    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
+    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
     savedEmptyText: "Suis un lieu ou garde un article : il apparaîtra ici.", styleNews: "Clair", styleNewsDark: "Sombre", updatedAt: "Mis à jour à {t}", backLive: "Revenir au direct", live: "Direct", prevMonth: "Mois précédent", nextMonth: "Mois suivant",
     archiveNote: "Les jours passés viennent de l'archive quotidienne (14 derniers jours).", noArchive: "Pour l'instant, seules les dernières 24 heures sont disponibles.", loadingDay: "Chargement du jour…", dayFail: "Ce jour n'a pas pu être chargé.",
     clearTopics: "Effacer", resetFilters: "Réinitialiser les filtres", nothingHere: "Rien de signalé ici — essaie un endroit plus actif", noPlace: "Aucun lieu trouvé. La carte montre les titres correspondants.",
@@ -2498,7 +2547,7 @@ function openZone(lon, lat, radiusKm, keepTab, focusIdx, onlyIfNews) {
 }
 function fillFront() {
   const lead = $("pLead"), src = $("pLeadSrc");
-  if (!zone || zone.reading || !zone.items.length) { lead.textContent = ""; src.textContent = ""; lead.hidden = true; }
+  if (!zone || zone.reading || !zone.items.length) { lead.textContent = ""; src.textContent = ""; lead.hidden = true; $("pLeadSn").hidden = true; }
   else {
     let li = zone.focusIdx;
     if (li == null || !zone.items.includes(li)) li = leadOf({ idx: zone.items, latest: zone.items.reduce((b, i) => A[i].ts > A[b].ts ? i : b, zone.items[0]), cats: catCounts(zone.items), name: zone.name });
@@ -2507,6 +2556,8 @@ function fillFront() {
     lead.hidden = false;
     lead.textContent = trTitle(it);
     lead.classList.toggle("long", lead.textContent.length > 90);
+    const sn = trSnip(it);
+    $("pLeadSn").textContent = sn || ""; $("pLeadSn").hidden = !sn;
     const url = safeUrl(it.u);
     src.replaceChildren();
     const s1 = [it.s && it.s !== "example" ? it.s : "", ago(it.ts), shownTranslated(it) ? trFromLabel(it.l) : ""].filter(Boolean).join(" · ");
@@ -2676,11 +2727,18 @@ function card(x) {
   const it = asItem(x);
   const url = safeUrl(it.u), title = trTitle(it);
   const row = el("div", "row news" + (trPending(it) ? " tr-wait" : "") + (zone && !zone.reading && it.idx != null && it.idx === zone.focusIdx ? " focus" : ""));
-  const main = url ? el("a", "txt") : el("div", "txt");
-  if (url) { main.href = url; main.target = "_blank"; main.rel = "noopener noreferrer"; }
-  main.append(srcLine(it), el("div", "t", title));
   const sn = trSnip(it);
-  if (sn) main.append(el("div", "snip", sn));
+  const main = url && !sn ? el("a", "txt") : el("div", "txt");
+  if (url && !sn) { main.href = url; main.target = "_blank"; main.rel = "noopener noreferrer"; }
+  main.append(srcLine(it), el("div", "t", title));
+  if (sn) {
+    main.append(el("div", "snip", sn));
+    main.classList.add("has-snip"); main.tabIndex = 0; main.setAttribute("role", "button"); main.setAttribute("aria-expanded", "false");
+    if (url) { const more = el("a", "more", t("readOn", { s: it.s && it.s !== "example" ? it.s : t("source") }) + " ↗"); more.href = url; more.target = "_blank"; more.rel = "noopener noreferrer"; more.onclick = e => e.stopPropagation(); main.append(more); }
+    const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); };
+    main.onclick = e => { if (e.target.closest("a")) return; flip(); };
+    main.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+  }
   const place = (it.p || "?") + (it.pr === 0 ? " " + t("country") : "") + (it.l && it.l !== "en" ? " · " + it.l.toUpperCase() : "");
   main.append(el("div", "s", place));
   const bm = el("button", "bm"); bm.setAttribute("aria-pressed", String(isSaved(it))); bm.title = t("bookmark"); bm.setAttribute("aria-label", t("bookmark"));
@@ -2704,15 +2762,18 @@ function loadTR() { const o = recall("tr." + S.lang, null); return new Map(Array
 function saveTR() { clearTimeout(trSaveTimer); trSaveTimer = setTimeout(() => store("tr." + S.lang, [...TRC].slice(-5000)), 800); }
 // Translations made by the news collector (free, open source, for everyone): tr/<lang>.json and
 // days/<day>.<lang>.json, aligned with the article files. Claude only fills the gaps in the preview.
-const PRE = {}, PRE_STATE = {};
+const PRE = {}, PRE_STATE = {}, PRE_S = {};
+// a side file { t: [headlines], s: [previews] } aligned with `list`
+function takeTr(j, list, iso) {
+  const tr = (j && j.t) || [], sn = (j && j.s) || [], m = PRE[iso] = PRE[iso] || new Map(), ms = PRE_S[iso] = PRE_S[iso] || new Map();
+  list.forEach((a, i) => { const k = trKey(a); if (tr[i]) m.set(k, tr[i]); if (sn[i]) ms.set(k, sn[i]); });
+}
 async function loadPre(iso) {
   if (!iso || PRE_STATE[iso]) return;
   PRE_STATE[iso] = "loading";
   const m = PRE[iso] = PRE[iso] || new Map();
   try {
-    const j = await getJSON("tr/" + iso + ".json");
-    const arr = j.t || [];
-    LIVE.raw.forEach((a, i) => { if (arr[i]) m.set(trKey(a), arr[i]); });
+    takeTr(await getJSON("tr/" + iso + ".json"), LIVE.raw, iso);
   } catch (e) { /* no translations published yet */ }
   for (const d of ARCHIVE.files.keys()) await loadPreDay(d, iso);
   PRE_STATE[iso] = "ready";
@@ -2722,13 +2783,11 @@ async function loadPreDay(d, iso) {
   iso = iso || LANG_ISO[S.lang];
   if (!iso || !PRE[iso] || !ARCHIVE.files.has(d)) return;
   try {
-    const j = await getJSON("days/" + d + "." + iso + ".json");
-    const arr = j.t || [], items = ARCHIVE.files.get(d);
-    items.forEach((a, i) => { if (arr[i]) PRE[iso].set(trKey(a), arr[i]); });
+    takeTr(await getJSON("days/" + d + "." + iso + ".json"), ARCHIVE.files.get(d), iso);
   } catch (e) { /* this day has no translations */ }
 }
 function preOf(it) { const iso = LANG_ISO[S.lang]; return PRE[iso] ? PRE[iso].get(trKey(it)) : undefined; }
-function trWanted(it) { return translated && it.t && it.l !== LANG_ISO[S.lang] && (sample !== false || !!preOf(it)); }
+function trWanted(it) { return translated && it.t && it.l !== LANG_ISO[S.lang] && (sample !== false || BT.ok || !!preOf(it)); }
 // the headline to show; queues it for translation when needed
 function trTitle(it, queue = true) {
   if (!trWanted(it)) return it.t;
@@ -2736,14 +2795,65 @@ function trTitle(it, queue = true) {
   if (pre) return pre;
   const k = trKey(it), h = TRC.get(k);
   if (h) return h.t;
-  if (PRE_STATE[LANG_ISO[S.lang]] === "loading" || sample === false) return it.t;
-  if (queue && !TRIED.has(k)) { TRQ.delete(k); TRQ.set(k, { t: it.t, s: it.sn ? it.sn.slice(0, 280) : "" }); scheduleTr(); }
+  if (PRE_STATE[LANG_ISO[S.lang]] === "loading" || (sample === false && !BT.ok)) return it.t;
+  if (queue && !TRIED.has(k)) { TRQ.delete(k); TRQ.set(k, { t: it.t, s: it.sn ? it.sn.slice(0, 320) : "", l: it.l }); scheduleTr(); }
   return it.t;
 }
-function trSnip(it) { if (!trWanted(it)) return it.sn; const h = TRC.get(trKey(it)); return h && h.s ? h.s : it.sn; }
+function trSnip(it, queue = true) {
+  if (!it.sn || !trWanted(it)) return it.sn;
+  const k = trKey(it), ps = PRE_S[LANG_ISO[S.lang]], p = ps && ps.get(k);
+  if (p) return p;
+  const h = TRC.get(k);
+  if (h && h.s) return h.s;
+  // the headline was translated by the collector but not its preview yet: the browser can do it
+  if (queue && BT.ok && sample === false && !TRIED.has(k) && PRE_STATE[LANG_ISO[S.lang]] !== "loading") {
+    TRQ.delete(k); TRQ.set(k, { t: it.t, s: it.sn.slice(0, 320), l: it.l }); scheduleTr();
+  }
+  return it.sn;
+}
+/* The browser's own translator (Chrome on computers): fills what the collector has not done yet. */
+var BT = { ok: false, pairs: new Map() };
+function initBT() { if (typeof self !== "undefined" && "Translator" in self) { BT.ok = true; refreshTexts(); } }
+function btFor(src, dst) {
+  const key = src + ">" + dst;
+  if (!BT.pairs.has(key)) BT.pairs.set(key, (async () => {
+    const opts = { sourceLanguage: src, targetLanguage: dst };
+    let av = "unavailable";
+    try { av = await Translator.availability(opts); } catch (e) { return null; }
+    if (av === "unavailable") return null;
+    // a first download of the language needs a click or a tap somewhere on the page
+    if (av !== "available" && !(navigator.userActivation && navigator.userActivation.isActive))
+      await new Promise(r => addEventListener("pointerdown", r, { once: true, capture: true }));
+    try { return await Translator.create(opts); } catch (e) { return null; }
+  })());
+  return BT.pairs.get(key);
+}
+async function flushBT() {
+  const dst = LANG_ISO[S.lang];
+  if (!dst || trBusy >= 1 || !TRQ.size) return;
+  const pm = PRE[dst], ps = PRE_S[dst];
+  const keys = [...TRQ.keys()].slice(-12).reverse();
+  const batch = keys.map(k => { const v = TRQ.get(k); TRQ.delete(k); TRIED.add(k); return { k, ...v }; });
+  trBusy++;
+  try {
+    for (const b of batch) {
+      const src = String(b.l || "").slice(0, 2);
+      if (!src || src === dst) continue;
+      const tr = await btFor(src, dst);
+      if (!tr) continue;
+      try {
+        const tt = (pm && pm.get(b.k)) || await tr.translate(b.t);
+        const ss = b.s ? ((ps && ps.get(b.k)) || await tr.translate(b.s)) : "";
+        TRC.set(b.k, { t: tt, s: ss });
+      } catch (e) { /* this one stays as written */ }
+    }
+    saveTR(); refreshTexts();
+  } finally { trBusy--; if (TRQ.size) scheduleTr(); }
+}
 function trPending(it) { return trWanted(it) && !preOf(it) && !TRC.has(trKey(it)) && (PRE_STATE[LANG_ISO[S.lang]] === "loading" || (sample !== false && !TRIED.has(trKey(it)))); }
 function scheduleTr() { if (!trTimer) trTimer = setTimeout(() => { trTimer = 0; flushTr(); }, 150); }
 async function flushTr() {
+  if (sample === false) { if (BT.ok) return flushBT(); return; }
   if (!sample || PRE_STATE[LANG_ISO[S.lang]] === "loading" || trBusy >= 2 || !TRQ.size || Date.now() < trPause) return;
   const pm = PRE[LANG_ISO[S.lang]];
   if (pm) for (const k of [...TRQ.keys()]) if (pm.has(k)) TRQ.delete(k);   // the collector already translated it
@@ -2791,7 +2901,7 @@ $("trBtn").setAttribute("aria-pressed", String(!translated));
 $("trLabel").textContent = translated ? t("original") : t("translate");
 (async () => {
   try { sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
-  if (!sample) { sample = false; refreshTexts(); return; }
+  if (!sample) { sample = false; initBT(); refreshTexts(); return; }
   scheduleTr();
 })();
 function maybeTranslateMore() {}
@@ -2971,7 +3081,7 @@ async function loadTile(t) {
     const list = j.articles || [];
     const iso = LANG_ISO[S.lang];
     if (iso && PRE[iso]) {
-      try { const tr = (await getJSON(path + "." + iso + ".json")).t || []; list.forEach((a, i) => { if (tr[i]) PRE[iso].set(trKey(a), tr[i]); }); } catch (e) { /* not translated yet */ }
+      try { takeTr(await getJSON(path + "." + iso + ".json"), list, iso); } catch (e) { /* not translated yet */ }
     }
     TILES.pending.push(...list);
   } catch (e) { TILES.loaded.delete(t.id); }
@@ -3013,7 +3123,7 @@ async function ensureWeek() {
     const j = await getJSON("overview7.json");
     const list = j.articles || [];
     const iso = LANG_ISO[S.lang];
-    if (iso && PRE[iso]) { try { const tr = (await getJSON("overview7." + iso + ".json")).t || []; list.forEach((a, i) => { if (tr[i]) PRE[iso].set(trKey(a), tr[i]); }); } catch (e) { /* not translated */ } }
+    if (iso && PRE[iso]) { try { takeTr(await getJSON("overview7." + iso + ".json"), list, iso); } catch (e) { /* not translated */ } }
     mergeArticles(list);
     WEEKT.loaded = true;
   } catch (e) { /* no week published */ }
@@ -3210,7 +3320,7 @@ async function boot() {
   setSheet("peek");
   if (S.modeAuto) setMode(isDark() ? "newsdark" : "news", true); else setMode(S.mode); setProj(S.proj);
   if (typeof d3 === "undefined" || typeof topojson === "undefined") { $("ovMsg").textContent = "The map library could not load. Check your connection and reopen the page."; return; }
-  try { geo.c110 = prepCountries(await getJSON("countries-110m.json"), true); }
+  try { geo.c110 = prepCountries(await getJSON("countries-110m.json"), true); buildMask(geo.c110); }
   catch (e) { $("ovMsg").textContent = "The world map could not load."; return; }
   requestAnimationFrame(frame);
   $("overlay").style.opacity = 0; setTimeout(() => $("overlay").hidden = true, 600);
