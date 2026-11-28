@@ -1,8 +1,9 @@
 name: Collect news
 
 # Every hour: collect the news of the world (GDELT + Google News), place each article
-# where the story happens, translate the headlines (French + English, open source,
-# offline) and publish site + data on the "gh-pages" branch (GitHub Pages).
+# where the story happens, read each article's preview, translate headlines and previews
+# (French + English, open source, offline, on 4 machines at once) and publish site + data
+# on the "gh-pages" branch (GitHub Pages).
 on:
   schedule:
     - cron: "17 * * * *"       # every hour at :17 (off the hour: GitHub's busy slots)
@@ -15,10 +16,13 @@ concurrency:
   group: collect
   cancel-in-progress: false
 
+env:
+  SHARDS: "4"
+
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 120       # the very first run rebuilds a whole week: allow time
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -30,18 +34,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: pipeline/.cache
-          key: geonames-${{ github.run_id }}
-          restore-keys: geonames-
-
-      - name: Install the translator (Argos Translate, open source, offline)
-        run: pip install --quiet argostranslate
-
-      - name: Cache translation models
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/argos-translate
-          key: argos-v1-${{ github.run_id }}
-          restore-keys: argos-v1-
+          key: geonames-v1-${{ github.run_id }}
+          restore-keys: geonames-v1-
 
       - name: Fetch the previous data (rolling 24 h + the week)
         run: |
@@ -52,27 +46,119 @@ jobs:
             echo "first run: no previous data"
           fi
 
-      - name: Collect
+      - name: Collect, place and read previews
         env:
           WNM_OUT: out
           WNM_PREV: prev/articles.json
           WNM_PREV_DAYS: prev/none
           WNM_WEEK_DAYS: "7"
+          WNM_PREVIEW_BUDGET: "600"
         run: |
           # no history yet: rebuild the last 24 h (every 15-min GDELT slice) and the week before
           if [ ! -f prev/articles.json ]; then export WNM_GKG_BACKFILL=1 WNM_WEEK_BACKFILL=1; fi
           python pipeline/collect.py
 
-      - name: Translate headlines (only the new ones)
+      - name: List what needs translating
         env:
           WNM_OUT: out
           WNM_PREV: prev/articles.json
-          WNM_PREV_DAYS: prev/none
+          WNM_WORK: work
+        run: python pipeline/translate.py plan
+
+      - name: Pack the site data
+        run: tar -czf site.tgz out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site.tgz
+          retention-days: 1
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: work
+          path: work/
+          retention-days: 1
+
+  translate:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the translator (Argos Translate, open source, offline)
+        run: pip install --quiet argostranslate
+
+      - name: Cache translation models
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/argos-translate
+          key: argos-v2
+          restore-keys: argos-
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: work
+          path: work
+
+      - name: Translate this quarter of the work
+        env:
+          WNM_WORK: work
+          WNM_TR_LANGS: "fr,en"
+          WNM_TR_BUDGET: "1200"
+        run: python pipeline/translate.py shard ${{ matrix.shard }} ${{ env.SHARDS }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: work/part-${{ matrix.shard }}.json
+          retention-days: 1
+
+  publish:
+    needs: [collect, translate]
+    if: ${{ always() && needs.collect.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: work
+          path: work
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: work
+          merge-multiple: true
+
+      - name: Put the translations next to the articles
+        env:
+          WNM_OUT: out
+          WNM_WORK: work
           WNM_TR_LANGS: "fr,en"
         run: |
-          # first run: up to 90 min of translation, then ~25 min per run until everything is done
-          if [ ! -f prev/articles.json ]; then export WNM_TR_BUDGET=5400; else export WNM_TR_BUDGET=1500; fi
-          python pipeline/translate.py || echo "translation skipped this run"
+          tar -xzf site.tgz
+          python pipeline/translate.py merge
 
       - name: Add the site
         run: cp -r web/. out/ && touch out/.nojekyll
