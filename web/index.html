@@ -3268,8 +3268,9 @@ function drawPins(moving, C) {
     if (!fastProject(c.lonR, c.sinL, c.cosL, _pt)) continue;
     const x = _pt[0], y = _pt[1];
     if (x < -40 || y < -30 || x > W + 40 || y > H + 40) continue;
-    if (c.n <= c.reps.length && c.n <= pileKeep()) {
-      for (const i of c.reps) if (fastProject(PLR[i], PSL[i], PCL[i], _pt)) out.push([_pt[0], _pt[1], i, 1]);
+    if (c.n === 1) {
+      const i = c.reps[0];
+      if (fastProject(PLR[i], PSL[i], PCL[i], _pt)) out.push([_pt[0], _pt[1], i, 1]);
       continue;
     }
     // a tight little group around the spot, most important in the middle
@@ -3278,7 +3279,7 @@ function drawPins(moving, C) {
       const t = -Math.PI / 2 + (j - 1) * (2 * Math.PI / Math.max(1, c.reps.length - 1));
       out.push([x + ring * Math.cos(t), y + ring * Math.sin(t), i, c.n]);
     });
-    tags.push([x + ring + dotR + 2, y - ring - 1, c.n - c.reps.length, c.reps[0], c.n]);
+    if (c.n > c.reps.length) tags.push([x + ring + dotR + 2, y - ring - 1, c.n - c.reps.length, c.reps[0], c.n]);
   }
   out.sort((a, b) => a[1] - b[1]);
   if (S.display === "pins") for (const v of out) {
@@ -3584,32 +3585,26 @@ $("lang").onchange = e => setLanguage(e.target.value);
 /* (kept on their country, never in the sea). New tiles are added without  */
 /* laying out everything again.                                            */
 /* ======================================================================= */
-const STEP = [0.03, 0.02, 0.012, 0.004], MAXR = [0.22, 0.12, 0.03, 0.01];
 let SPIRAL = new Map();
 function placeIn(g, a) {
-  const n = g.n++, s = STEP[a.pr] ?? 0.03, maxR = MAXR[a.pr] ?? 0.03, cl = Math.max(0.2, Math.cos(a.lat * RAD));
-  a.plat = undefined; a.plon = undefined;
-  if (!g.onLand) {
-    if (n === 0) return;
-    const r = Math.min(s * Math.sqrt(n), maxR), t = n * 2.39996;
-    a.plat = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))); a.plon = a.lon + (r * Math.cos(t)) / cl;
-    return;
-  }
-  for (let tries = 0; tries < 40; tries++, g.slot++) {
-    const r = g.slot === 0 ? 0 : Math.min(s * Math.sqrt(g.slot), maxR * 1.6), t = g.slot * 2.39996;
-    const la = Math.max(-85, Math.min(85, a.lat + r * Math.sin(t))), lo = a.lon + (r * Math.cos(t)) / cl;
-    const c = maskAt(la, lo);
-    if (g.home ? c === g.home : c > 0) { if (r) { a.plat = la; a.plon = lo; } g.slot++; return; }
-  }
-  const r = 0.01 * Math.sqrt(n), t = n * 2.39996;
-  a.plat = a.lat + r * Math.sin(t); a.plon = a.lon + (r * Math.cos(t)) / cl;
+  // articles that share a point stay ON that point (the map groups them as "+N");
+  // only a point that falls in the sea is moved once to the nearest land of its country
+  g.n++;
+  if (g.lat == null) { a.plat = undefined; a.plon = undefined; return; }
+  a.plat = g.lat; a.plon = g.lon;
 }
 function groupOf(a) {
   const key = Math.round(a.lat * 100) * 100000 + Math.round(a.lon * 100);
   let g = SPIRAL.get(key);
   if (!g) {
-    const onLand = !!MASK.data && a.pr <= 1;
-    g = { n: 0, slot: 0, onLand, home: onLand ? maskAt(a.lat, a.lon) : 0 };
+    g = { n: 0, lat: null, lon: null };
+    if (MASK.data && a.pr <= 1 && !maskAt(a.lat, a.lon)) {
+      const cl = Math.max(0.2, Math.cos(a.lat * RAD));
+      for (let k = 1; k < 120; k++) {
+        const r = 0.12 * Math.sqrt(k), t = k * 2.39996, la = a.lat + r * Math.sin(t), lo = a.lon + r * Math.cos(t) / cl;
+        if (maskAt(la, lo)) { g.lat = la; g.lon = lo; break; }
+      }
+    }
     SPIRAL.set(key, g);
   }
   return g;
