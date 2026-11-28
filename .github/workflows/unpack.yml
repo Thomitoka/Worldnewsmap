@@ -1,0 +1,36 @@
+name: Unpack bundle
+
+# When worldnewsmap-bundle.zip is uploaded to the repo root, extract it
+# (pipeline/, web/, README.md...), delete the zip, commit, then start a first collection.
+on:
+  push:
+    paths:
+      - "worldnewsmap-bundle.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract the bundle
+        run: |
+          if [ ! -f worldnewsmap-bundle.zip ]; then echo "no bundle"; exit 0; fi
+          unzip -o -q worldnewsmap-bundle.zip -x '.github/*'
+          git rm -q --cached worldnewsmap-bundle.zip
+          rm -f worldnewsmap-bundle.zip
+          git config user.name "wnm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Unpack site + pipeline from bundle"
+          git push -q
+
+      - name: Start the first collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run collect.yml --ref main || echo "start it by hand from the Actions tab"
