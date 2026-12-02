@@ -391,6 +391,18 @@ def merge():
         "previews", {l: f"{v[1]}/{v[0]}" for l, v in snips.items()})
 
 
+def run_stories():
+    # right after the translations are merged: group the articles about the same event and find the
+    # places that are rising (stories.py). Never lets a failure there stop the publication.
+    try:
+        import runpy
+        runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stories.py"), run_name="__main__")
+    except SystemExit:
+        pass
+    except Exception as e:
+        print("stories: skipped (%s)" % e, flush=True)
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "all"
     if cmd == "plan":
@@ -399,10 +411,12 @@ def main(argv):
         shard(int(argv[2]), int(argv[3]))
     elif cmd == "merge":
         merge()
+        run_stories()
     else:
         plan()
         shard(0, 1)
         merge()
+        run_stories()
 
 
 if __name__ == "__main__":

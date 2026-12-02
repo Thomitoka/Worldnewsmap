@@ -673,6 +673,64 @@ body.frise-open .osm-credit { --osm-b: 170px; }
   .reader { top: 0; left: 0; padding-top: env(safe-area-inset-top, 0px); border-left: 0; z-index: 60; }
   .rd-open span { display: none; }
 }
+
+/* ---- v23: stories, rising places, pictures ---- */
+.story-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; height: 24px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line-2); background: transparent; color: var(--label); font: 600 12px var(--font); cursor: pointer; }
+.story-chip::before { content: ""; width: 12px; height: 9px; background: linear-gradient(currentColor 0 0) 0 0/100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 50%/75% 2px no-repeat, linear-gradient(currentColor 0 0) 0 100%/90% 2px no-repeat; opacity: .7; }
+.story-chip:hover { background: var(--hover); }
+.row .thumb { flex: none; width: 76px; height: 76px; margin: 2px 0 0 4px; border-radius: 10px; object-fit: cover; background: var(--line); align-self: flex-start; }
+.ph-img { margin: 6px 0 12px; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--line); }
+.ph-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rise-h b { display: inline-flex; align-items: center; gap: 7px; color: #e5484d; }
+.rise-dot { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 0 rgba(229,72,77,.6); animation: risePulse 1.6s infinite; }
+@keyframes risePulse { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.55); } 80%, 100% { box-shadow: 0 0 0 8px rgba(229,72,77,0); } }
+#riseList .wr .pl em { color: #e5484d; font-style: normal; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .rise-dot { animation: none; } }
+.row .src { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.row .src > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.row .src .when, .row .src .th { flex: none; }
+@media (max-width: 760px) { .row .thumb { width: 64px; height: 64px; } .row .src .th { display: none; } }
+
+/* ---- v24: "Pour toi" — a feed and an order that learn from this device ---- */
+.fy-onb { margin: 14px 20px 4px; padding: 14px 14px 12px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--fill-2, rgba(127,127,127,.06)); }
+.fy-onb b { font: 700 15px var(--font); }
+.fy-onb p { margin: 4px 0 10px; font: 400 13px/1.45 var(--font); color: var(--label-3); }
+.fy-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.fy-chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--bg); color: var(--label); font: 500 13px var(--font); cursor: pointer; }
+.fy-chips button i { width: 8px; height: 8px; border-radius: 50%; }
+.fy-chips button[aria-pressed="true"] { background: var(--label); color: var(--bg); border-color: var(--label); }
+.fy-onb-act { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.fy-skip { font: 500 13px var(--font); color: var(--label-3); background: none; border: 0; padding: 6px 2px; cursor: pointer; }
+.fy-skip:hover { color: var(--label); text-decoration: underline; }
+.fy-foot { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 10px 20px 22px; color: var(--label-3); }
+#fyNote { font: 400 12px var(--font); color: var(--label-3); }
+.wr.fy { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.wr.fy .wr-img { width: 72px; height: 72px; margin-left: 10px; border-radius: 10px; object-fit: cover; background: var(--line); align-self: start; }
+.wr .why { margin-top: 5px; display: inline-flex; align-items: center; gap: 5px; font: 600 11.5px var(--font); color: var(--label-3); }
+.wr .why::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+.wr .why.match { color: var(--label-2); }
+.wr .why.match::before { background: var(--tint, #2b59ff); opacity: 1; }
+.wr .why.rise { color: #e5484d; }
+.wr .why.discover { color: #8e6cff; }
+.wr .nsrc { margin-left: 8px; font: 600 11.5px var(--font); color: var(--label-3); }
+.fy-fb { display: flex; gap: 8px; margin-top: 9px; }
+.fy-fb button { height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--line-2); background: transparent; color: var(--label-2); font: 600 12px var(--font); cursor: pointer; }
+.fy-fb button:hover { background: var(--hover); color: var(--label); }
+.fy-fb button[disabled] { opacity: .5; cursor: default; }
+.row.news .fy-tag { display: inline-block; margin-left: 8px; font: 700 10.5px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--brand, #2b59ff); }
+.row .fy-fb { display: none; }
+.row.open .fy-fb { display: flex; }
+.row .src .fy-tag { flex: none; }
+.pers-sec { margin-top: 2px; }
+.pers-sec h5 { margin: 12px 0 6px; font: 700 11px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--label-3); }
+.pers-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; gap: 10px; padding: 3px 0; font: 500 13px var(--font); }
+.pers-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pers-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pers-bar i { display: block; height: 100%; border-radius: 3px; background: var(--label); }
+.pers-bar.neg i { background: var(--label-3); opacity: .6; }
+.pers-meta { font: 400 12px/1.5 var(--font); color: var(--label-3); }
+.prow-btn { font: 600 14px var(--font); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+@media (max-width: 760px) { .tabsbar { gap: 16px; } .tabsbar button { font-size: 13.5px; } .wr.fy .wr-img { width: 64px; height: 64px; } }
 </style>
 
 <canvas class="full" id="stars" aria-hidden="true"></canvas>
@@ -775,6 +833,14 @@ body.frise-open .osm-credit { --osm-b: 170px; }
       </select></div>
   </div>
 
+  <h4 data-i18n="persTitle">Personnalisation</h4>
+  <div class="group">
+    <div class="prow"><span data-i18n="persOn">Classer les articles pour moi</span><button class="switch" id="swPers" role="switch"></button></div>
+    <div class="prow col"><button class="linkbtn" id="persShow" data-i18n="persShow">Voir ce que le site a appris</button><div id="persBox" hidden></div></div>
+    <div class="prow"><button class="prow-btn danger" id="persReset" data-i18n="persReset">Effacer mon profil</button></div>
+  </div>
+  <p class="foot" data-i18n="persNote">Tout reste sur cet appareil : rien n'est envoyé ni partagé.</p>
+
   <h4 data-i18n="shortcuts">Keyboard shortcuts</h4>
   <div class="group"><div class="prow col"><div class="kbd-list">
     <kbd>/</kbd><span data-i18n="kSearch">Search</span>
@@ -822,6 +888,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
       </div>
   <div class="view" id="home">
     <nav class="tabsbar" id="feedTabs" role="tablist">
+      <button role="tab" data-tab="foryou" aria-selected="false" id="tabForYou" data-i18n="tabForYou">Pour toi</button>
       <button role="tab" data-tab="top" aria-selected="true" data-i18n="tabTop">Top stories</button>
       <button role="tab" data-tab="latest" aria-selected="false" data-i18n="tabLatest">Latest</button>
       <button role="tab" data-tab="saved" aria-selected="false"><span data-i18n="tabSaved">Following</span><span class="count" id="savedCount"></span></button>
@@ -845,7 +912,21 @@ body.frise-open .osm-credit { --osm-b: 170px; }
         <div class="stat"><b id="stC">–</b><span data-i18n="countries">countries</span></div>
         <button class="stat rise"><span data-i18n="risingLbl">Rising:</span> <b id="stR">–</b></button>
       </div></div>
+      <section data-pane="foryou" hidden>
+        <div class="fy-onb" id="fyOnb" hidden>
+          <b data-i18n="onbTitle">Qu'est-ce qui t'intéresse ?</b>
+          <p data-i18n="onbText">Choisis quelques thèmes pour démarrer. Facultatif : le site apprend aussi tout seul, sur cet appareil.</p>
+          <div class="fy-chips" id="fyChips"></div>
+          <div class="fy-onb-act"><button class="linkbtn" id="fyOnbGo" data-i18n="onbGo">Commencer</button><button class="fy-skip" id="fyOnbSkip" data-i18n="onbSkip">Passer</button></div>
+        </div>
+        <div class="sec-h"><b data-i18n="secForYou">Pour toi</b><span id="fyNote"></span></div>
+        <ul class="feed" id="fyList"></ul>
+        <button class="more-btn" id="fyMore"></button>
+        <div class="fy-foot"><button class="fy-skip" id="fyRefresh" data-i18n="fyRefresh">Actualiser</button><span>·</span><button class="fy-skip" id="fyProfile" data-i18n="fyProfile">Mon profil</button></div>
+      </section>
       <section data-pane="top">
+        <div id="riseBox" hidden><div class="sec-h rise-h"><b><i class="rise-dot"></i><span data-i18n="rising">Rising</span></b><span id="riseWhen"></span></div>
+        <ul class="feed" id="riseList"></ul></div>
         <div class="sec-h"><b data-i18n="secTop">À la une</b><span data-i18n="secTopSub">Where the world is talking</span></div>
         <ul class="feed" id="hotList"></ul>
         <button class="more-btn" id="hotMore"></button>
@@ -869,6 +950,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
       <div class="ph-bar"><button class="back" id="pBack"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg><span data-i18n="backFeed">Back</span></button>
         <button class="xbtn" id="pClose" data-i18n-label="close"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M2 2l8 8M10 2 2 10"/></svg></button></div>
       <div class="ph-kick"><b class="ph-title" id="pTitle">—</b><span class="ph-sub" id="pMeta"></span><span class="ph-kind" id="pKind" hidden></span></div>
+      <div class="ph-img" id="pLeadImg" hidden></div>
       <h2 class="ph-lead" id="pLead"></h2>
       <p class="ph-sn" id="pLeadSn" hidden></p>
       <button class="read-more lead-more" id="pLeadMore" hidden data-i18n="readMore">Read more</button>
@@ -883,7 +965,7 @@ body.frise-open .osm-credit { --osm-b: 170px; }
     </div>
     <div class="tr-note" id="trNote"></div>
     <div class="tabs-wrap" id="tabsWrap"><div class="tabs" id="tabs" role="tablist"></div></div>
-    <div class="sortrow" id="sortRow"><select id="sortSel"><option value="new" data-i18n="newest">Newest first</option><option value="old" data-i18n="oldest">Oldest first</option><option value="near" data-i18n="nearest">Closest to the centre</option></select></div>
+    <div class="sortrow" id="sortRow"><select id="sortSel"><option value="you" data-i18n="sortYou">Pour toi</option><option value="new" data-i18n="newest">Newest first</option><option value="old" data-i18n="oldest">Oldest first</option><option value="near" data-i18n="nearest">Closest to the centre</option></select></div>
 <ul class="group" id="list"></ul></div>
     <div class="pnav" id="pNav"><span id="pPos"></span><div class="pnav-b"><button id="pPrev" data-i18n-label="prevPlace"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg></button><button id="pNext" class="on" data-i18n-label="nextPlace"><svg viewBox="0 0 12 12" class="i" stroke-width="2"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button></div></div>
   </div>
@@ -1406,7 +1488,7 @@ const WORDS = {
     tLive: "Live", tLiveLong: "Live · last 24 h", tHour: "Last hour", tToday: "Today", tYesterday: "Yesterday", tWeek: "7 days", tDate: "Date…", tFine: "Fine-tune",
     secTop: "Top stories", secTopSub: "Where the world is talking", secWire: "Wire", backFeed: "Back",
     prevPlace: "Previous place", nextPlace: "Next place", placeOf: "{i} / {n} · most talked-about places", placeOther: "Next: the most talked-about places",
-    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", readTranslated: "Read it translated", readOriginal: "Original", readMore: "Read more", rdOpen: "Open in a tab", rdHint: "Page blank? Some newspapers don't allow being shown inside another site:", rdTr: "Translated by Google Translate from the newspaper's own page", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
+    trFrom: "translated from {l}", nArt: "{n} articles", readArticle: "Read the article", readOn: "Read on {s}", nSources: "{n} sources", storyKind: "Story", storyMeta: "{n} newspapers · {c} countries", rising: "Rising", riseSub: "×{r} · {n} in {h} h", riseMap: "Rising", readTranslated: "Read it translated", readOriginal: "Original", readMore: "Read more", rdOpen: "Open in a tab", rdHint: "Page blank? Some newspapers don't allow being shown inside another site:", rdTr: "Translated by Google Translate from the newspaper's own page", filters: "Filters", fThemes: "Topics", fCountries: "Countries", fSources: "Sources", fCountryPh: "Find a country", fSourcePh: "Find a newspaper", fNone: "Nothing matches", fReset: "Clear all", hidePanel: "Hide the panel", showPanel: "News", panelToggle: "Show or hide the news panel", coverage: "Coverage by topic", risingLbl: "Rising:", sources: "sources", source: "source",
     savedEmptyText: "Follow a place or bookmark an article: it will show up here.", styleNews: "Light", styleNewsDark: "Dark", updatedAt: "Updated {t}", backLive: "Back to live", live: "Live", prevMonth: "Previous month", nextMonth: "Next month",
     archiveNote: "Past days come from the daily archive (last 14 days).", noArchive: "Only the last 24 hours are available for now.", loadingDay: "Loading the day…", dayFail: "This day couldn't be loaded.",
     clearTopics: "Clear", resetFilters: "Reset filters", nothingHere: "Nothing reported here — try a busier spot", noPlace: "No place found. The map shows the headlines that match.",
@@ -1440,7 +1522,7 @@ const WORDS = {
     tLive: "En direct", tLiveLong: "En direct · 24 dernières heures", tHour: "Dernière heure", tToday: "Aujourd’hui", tYesterday: "Hier", tWeek: "7 jours", tDate: "Date…", tFine: "Régler finement",
     secTop: "À la une", secTopSub: "Les lieux dont on parle le plus", secWire: "Dépêches", backFeed: "Retour",
     prevPlace: "Lieu précédent", nextPlace: "Lieu suivant", placeOf: "{i} / {n} · les lieux dont on parle le plus", placeOther: "Ensuite : les lieux dont on parle le plus",
-    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", readTranslated: "Lire l’article traduit", readOriginal: "Original", readMore: "Lire la suite", rdOpen: "Ouvrir dans un onglet", rdHint: "Page blanche ? Certains journaux refusent d’être affichés dans un autre site :", rdTr: "Traduit par Google Traduction depuis la page du journal", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
+    trFrom: "traduit {l}", nArt: "{n} articles", readArticle: "Lire l’article", readOn: "Lire sur {s}", nSources: "{n} sources", storyKind: "Histoire", storyMeta: "{n} journaux · {c} pays", rising: "En hausse", riseSub: "×{r} · {n} en {h} h", riseMap: "En hausse", readTranslated: "Lire l’article traduit", readOriginal: "Original", readMore: "Lire la suite", rdOpen: "Ouvrir dans un onglet", rdHint: "Page blanche ? Certains journaux refusent d’être affichés dans un autre site :", rdTr: "Traduit par Google Traduction depuis la page du journal", filters: "Filtres", fThemes: "Thèmes", fCountries: "Pays", fSources: "Sources", fCountryPh: "Chercher un pays", fSourcePh: "Chercher un journal", fNone: "Aucun résultat", fReset: "Tout effacer", hidePanel: "Masquer le panneau", showPanel: "Actus", panelToggle: "Afficher ou masquer le panneau des actus", coverage: "Répartition par thème", risingLbl: "En hausse :", sources: "sources", source: "source",
     savedEmptyText: "Suis un lieu ou garde un article : il apparaîtra ici.", styleNews: "Clair", styleNewsDark: "Sombre", updatedAt: "Mis à jour à {t}", backLive: "Revenir au direct", live: "Direct", prevMonth: "Mois précédent", nextMonth: "Mois suivant",
     archiveNote: "Les jours passés viennent de l'archive quotidienne (14 derniers jours).", noArchive: "Pour l'instant, seules les dernières 24 heures sont disponibles.", loadingDay: "Chargement du jour…", dayFail: "Ce jour n'a pas pu être chargé.",
     clearTopics: "Effacer", resetFilters: "Réinitialiser les filtres", nothingHere: "Rien de signalé ici — essaie un endroit plus actif", noPlace: "Aucun lieu trouvé. La carte montre les titres correspondants.",
@@ -2393,7 +2475,7 @@ function hideTip() { tip.hidden = true; }
 /* ======================================================================= */
 /* Place card                                                               */
 /* ======================================================================= */
-let zone = null, tab = "all", shown = 30, sortBy = "new";
+let zone = null, tab = "all", shown = 30, sortBy = "you";
 const TR = new Map();
 let translated = recall("autoTr", true);
 
@@ -2452,8 +2534,9 @@ function openZone(lon, lat, radiusKm, keepTab, focusIdx, onlyIfNews) {
   return true;
 }
 function fillFront() {
+  if (zone && zone.story) return;            // a story keeps its own headline (see openStory)
   const lead = $("pLead"), src = $("pLeadSrc");
-  if (!zone || zone.reading || !zone.items.length) { lead.textContent = ""; src.textContent = ""; lead.hidden = true; $("pLeadSn").hidden = true; }
+  if (!zone || zone.reading || !zone.items.length) { lead.textContent = ""; src.textContent = ""; lead.hidden = true; $("pLeadSn").hidden = true; setLeadImg(""); }
   else {
     let li = zone.focusIdx;
     if (li == null || !zone.items.includes(li)) li = leadOf({ idx: zone.items, latest: zone.items.reduce((b, i) => A[i].ts > A[b].ts ? i : b, zone.items[0]), cats: catCounts(zone.items), name: zone.name });
@@ -2464,6 +2547,7 @@ function fillFront() {
     lead.classList.toggle("long", lead.textContent.length > 90);
     const sn = trSnip(it);
     $("pLeadSn").textContent = sn || ""; $("pLeadSn").hidden = !sn;
+    setLeadImg(it.im);
     const url = safeUrl(it.u);
     src.replaceChildren();
     const s1 = [it.s && it.s !== "example" ? it.s : "", ago(it.ts), shownTranslated(it) ? trFromLabel(it.l) : ""].filter(Boolean).join(" · ");
@@ -2479,11 +2563,13 @@ function fillFront() {
 }
 function sortItems() {
   const it = zone.items, c = [zone.lon, zone.lat];
-  if (sortBy === "old") it.sort((a, b) => A[a].ts - A[b].ts);
+  if (sortBy === "you" && typeof fyRank === "function" && fyRank(it)) { /* ordered by what this reader likes */ }
+  else if (sortBy === "old") it.sort((a, b) => A[a].ts - A[b].ts);
   else if (sortBy === "near") { const d = new Map(it.map(i => [i, d3.geoDistance(c, [A[i].lon, A[i].lat])])); it.sort((a, b) => d.get(a) - d.get(b)); }
   else it.sort((a, b) => A[b].ts - A[a].ts);
-  if (zone.focusIdx != null && sortBy === "new") { const k = it.indexOf(zone.focusIdx); if (k > 0) { it.splice(k, 1); it.unshift(zone.focusIdx); } }
+  if (zone.focusIdx != null && (sortBy === "new" || sortBy === "you")) { const k = it.indexOf(zone.focusIdx); if (k > 0) { it.splice(k, 1); it.unshift(zone.focusIdx); } }
 }
+$("sortSel").value = sortBy;
 $("sortSel").onchange = e => { sortBy = e.target.value; if (zone && !zone.reading) { sortItems(); shown = 30; renderList(); } };
 
 function openReading() {
@@ -2598,25 +2684,33 @@ function renderTabs() {
   CATS.forEach((cat, ci) => { if (c[ci]) mk(cat[0], catShort(ci), c[ci], cat[2]); });
 }
 function currentItems() {
+  if (zone.story) return zone.items;
   if (zone.reading) return S.reading;
   return tab === "all" ? zone.items : zone.items.filter(i => A[i].c === tab || (tab === "general" && A[i].ci === CAT_INDEX.general));
 }
 
 function renderList() {
   const box = $("list"); box.replaceChildren();
+  if (typeof fyReset === "function") fyReset("list");
   const items = zone.reading ? currentItems() : currentItems().filter(i => i !== zone.leadIdx);
   if (!items.length) { box.append(el("li", "empty", zone.reading ? t("readEmpty") : N ? t("emptyPlace") : t("loading"))); return; }
-  items.slice(0, shown).forEach(i => box.append(card(i)));
+  let list = items;
+  if (!zone.story) {
+    // the same event told by many newspapers: one card, "40 sources" opens them all
+    const seen = new Set();
+    list = items.filter(i => { const g = typeof i === "number" ? A[i].g : i.g; if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; });
+  }
+  list.slice(0, shown).forEach(i => box.append(card(i)));
   if (!zone.reading) setTimeout(maybeTranslateMore, 0);
-  if (items.length > shown) {
-    const li = el("li"), b = el("button", "row more", t("showMore", { n: nfmt(items.length - shown) }));
+  if (list.length > shown) {
+    const li = el("li"), b = el("button", "row more", t("showMore", { n: nfmt(list.length - shown) }));
     b.onclick = () => { shown += 30; renderList(); };
     li.append(b); box.append(li);
   }
 }
 
 function asItem(x) {
-  if (typeof x === "number") { const a = A[x]; return { t: a.t, u: a.u, s: a.s, p: a.p, ts: a.ts, ci: a.ci, sn: a.sn, l: a.l, pr: a.pr, idx: x, lon: a.lon, lat: a.lat }; }
+  if (typeof x === "number") { const a = A[x]; return { t: a.t, u: a.u, s: a.s, p: a.p, ts: a.ts, ci: a.ci, sn: a.sn, l: a.l, pr: a.pr, idx: x, lon: a.lon, lat: a.lat, g: a.g, gn: a.gn, im: a.im, cc: a.cc }; }
   return { ...x, ci: CAT_INDEX[x.c] ?? CAT_INDEX.general };
 }
 function bmKey(it) { return it.u || it.t; }
@@ -2645,14 +2739,23 @@ function card(x) {
     more.onclick = e => { e.stopPropagation(); openReader(it); };
     main.append(more);
   }
-  const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); };
+  if (typeof fyFeedback === "function") { const fb = fyFeedback(it); if (fb) main.append(fb); }
+  const flip = () => { const open = !row.classList.contains("open"); row.classList.toggle("open", open); main.setAttribute("aria-expanded", String(open)); if (typeof fyCard === "function") fyCard(it, open); };
   main.onclick = e => { if (e.target.closest("a, button")) return; flip(); };
   main.onkeydown = e => { if (e.target === main && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
   const place = (it.p || "?") + (it.pr === 0 ? " " + t("country") : "") + (it.l && it.l !== "en" ? " · " + it.l.toUpperCase() : "");
   main.append(el("div", "s", place));
+  if (it.g && it.gn > 1 && !(zone && zone.story)) {
+    const chip = el("button", "story-chip", t("nSources", { n: nfmt(it.gn) }));
+    chip.onclick = e => { e.stopPropagation(); openStory(it.g, it); };
+    main.append(chip);
+  }
   const bm = el("button", "bm"); bm.setAttribute("aria-pressed", String(isSaved(it))); bm.title = t("bookmark"); bm.setAttribute("aria-label", t("bookmark"));
   bm.append(bmIcon()); bm.onclick = e => { e.preventDefault(); e.stopPropagation(); toggleRead(it, bm); };
-  row.append(avatarOf(it), main, bm);
+  row.append(avatarOf(it), main);
+  if (it.im) row.append(thumb(it.im, "thumb"));
+  row.append(bm);
+  if (typeof fyWatch === "function") fyWatch(row, it, "list");
   const li = el("li"); li.append(row); return li;
 }
 
@@ -3205,6 +3308,323 @@ function drawStreets(p, moving) {
 }
 
 /* ======================================================================= */
+/* WNM "Pour toi" — the ranking engine. Pure logic, no DOM.                 */
+/* The profile lives on this device only; nothing here talks to a server.   */
+/*                                                                          */
+/*  · every feature of an article (theme, country, source, story, theme at  */
+/*    this hour) keeps decayed counts of how often it was SEEN and how much */
+/*    it was LIKED (open, time spent relative to the person's own norm,     */
+/*    "read more", bookmark, "more/less of this", chosen filters)           */
+/*  · interest = smoothed log-lift of liked/seen against the person's own   */
+/*    average, so "seen 5 times, never opened" counts as a real "no"       */
+/*  · unknown features get an exploration bonus (a small bandit)           */
+/*  · the final score mixes interest, how important the story is for        */
+/*    everyone and freshness; until the profile is reliable (confidence),   */
+/*    importance and freshness carry the ranking                             */
+/*  · the feed keeps a share of slots for "the essentials" and for          */
+/*    discoveries, whatever the profile says                                 */
+/* ======================================================================= */
+(function (root) {
+  "use strict";
+  const HOUR = 3600e3, DAY = 24 * HOUR;
+  const DEFAULTS = {
+    half: 4 * DAY,        // how fast seen/liked counts fade (long-term taste)
+    halfS: 16 * HOUR,      // short-term taste: what the person reads this week
+    wShort: 0.7,          // share of the short-term taste in the interest
+    halfX: 40 * DAY,       // explicit choices (filters, "more of this") fade slower
+    shrink: 8,             // pseudo-exposures: little evidence stays close to "neutral"
+    shrinkK: 1.6, shrinkS: 2.2, exploreK: 0.5, exploreS: 0.4,
+    scale: 1.3,            // how fast interest saturates
+    confN: 10,             // strong actions for 63 % confidence
+    explore: 0.35,         // bonus for features the person has hardly ever seen
+    w: { c: 1.0, k: 0.85, s: 0.45, g: 1.4, cs: 0.4 },
+    mix: { me: 0.9, imp: 0.5, rec: 0.35 },
+    recHalfH: 16,           // freshness half-life, hours
+    quota: 3,              // every 3rd slot of the feed is not decided by the profile
+    maxFeat: 1500,
+    dwellMed: 15000,       // ms, until the person has enough readings of their own
+    like: { open: 0.5, read: 2, save: 3, feed: 0.5, visit: 0.3 },
+  };
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  const slotOf = h => h >= 5 && h < 11 ? "m" : h >= 11 && h < 17 ? "a" : h >= 17 && h < 23 ? "e" : "n";
+
+  function create(opts) {
+    opts = opts || {};
+    const P = Object.assign({}, DEFAULTS, opts.params || {});
+    P.w = Object.assign({}, DEFAULTS.w, (opts.params && opts.params.w) || {});
+    P.mix = Object.assign({}, DEFAULTS.mix, (opts.params && opts.params.mix) || {});
+    P.like = Object.assign({}, DEFAULTS.like, (opts.params && opts.params.like) || {});
+    const clock = opts.now || (() => Date.now());
+    const persist = opts.save || (() => {});
+    let S = blank(clock());
+    let seen = new Set();                         // session: articles already counted as seen
+    let dirtyAt = 0, saveTimer = 0;
+
+    function blank(now) { return { v: 1, t0: now, n: 0, ev: { seen: 0, open: 0, read: 0, save: 0, more: 0, less: 0, pin: 0 }, G: [0, 0, now], f: {}, dw: [] }; }
+    function load(o) { if (o && o.v === 1 && o.f) { S = o; if (!S.dw) S.dw = []; for (const k in S.f) { const o = S.f[k]; if (o.length < 6) { o[4] = o[0]; o[5] = o[1]; } } if (!S.ev) S.ev = blank(0).ev; } else S = blank(clock()); seen = new Set(); }
+    function dump() { return S; }
+    function reset() { S = blank(clock()); seen = new Set(); changed(true); }
+    function changed(now) {
+      dirtyAt = clock();
+      if (now) { clearTimeout(saveTimer); persist(S); return; }
+      if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = 0; persist(S); }, 1500);
+    }
+
+    /* ---- decayed counts ---------------------------------------------- */
+    function bump(o, now) {                        // bring one feature up to date (mutates)
+      const dt = now - o[3];
+      if (dt > 0) { const k = Math.pow(0.5, dt / P.half), ks = Math.pow(0.5, dt / P.halfS); o[0] *= k; o[1] *= k; o[2] *= Math.pow(0.5, dt / P.halfX); o[4] *= ks; o[5] *= ks; o[3] = now; }
+      return o;
+    }
+    function bumpG(now) {
+      const g = S.G, dt = now - g[2];
+      if (dt > 0) { const k = Math.pow(0.5, dt / P.half), ks = Math.pow(0.5, dt / P.halfS); g[0] *= k; g[1] *= k; g[3] = (g[3] || 0) * ks; g[4] = (g[4] || 0) * ks; g[2] = now; }
+      return g;
+    }
+    function rate(now) {                           // the person's average "liked per seen" (long, short)
+      const g = S.G, dt = Math.max(0, now - g[2]), k = Math.pow(0.5, dt / P.half), ks = Math.pow(0.5, dt / P.halfS);
+      return [(g[1] * k + 0.4) / (g[0] * k + 8), ((g[4] || 0) * ks + 0.4) / ((g[3] || 0) * ks + 8)];
+    }
+    function get(key, now, create) {
+      let o = S.f[key];
+      if (!o) { if (!create) return null; o = S.f[key] = [0, 0, 0, now, 0, 0]; }
+      return bump(o, now);
+    }
+    function prune() {
+      const keys = Object.keys(S.f);
+      if (keys.length < P.maxFeat + 300) return;
+      const rank = keys.map(k => { const o = S.f[k]; return [k, o[0] + o[1] + Math.abs(o[2]) * 2]; }).sort((a, b) => b[1] - a[1]);
+      for (const [k] of rank.slice(P.maxFeat)) delete S.f[k];
+    }
+
+    /* ---- the features of an article ------------------------------------ */
+    // art: { c: theme id, k: country code, s: source, g: story id, gn: sources in the story, ts, im, sn, o }
+    function keys(a, slot) {
+      let ks = a.$k;
+      if (!ks) { ks = a.$k = [a.c ? "c:" + a.c : "", a.k ? "k:" + a.k : "", a.s && a.s !== "example" ? "s:" + a.s : "", a.g ? "g:" + a.g : ""]; }
+      return ks;
+    }
+    const WK = ["c", "k", "s", "g"];
+
+    /* ---- learning ---------------------------------------------------- */
+    function expose(a, now) {
+      now = now || clock();
+      const id = a.u || a.id; if (id != null && seen.has(id)) return false;
+      if (id != null) seen.add(id);
+      const slot = slotOf(new Date(now).getHours()), ks = keys(a);
+      for (const k of ks) if (k) { const o = get(k, now, true); o[0] += 1; o[4] += 1; }
+      { const o = get("cs:" + a.c + "@" + slot, now, true); o[0] += 1; o[4] += 1; }
+      { const g = bumpG(now); g[0] += 1; g[3] = (g[3] || 0) + 1; } S.ev.seen++;
+      changed(); return true;
+    }
+    function like(a, w, now) {
+      now = now || clock();
+      expose(a, now);
+      const slot = slotOf(new Date(now).getHours()), ks = keys(a);
+      for (const k of ks) if (k) { const o = get(k, now, true); o[1] += w; o[5] += w; }
+      { const o = get("cs:" + a.c + "@" + slot, now, true); o[1] += w; o[5] += w; }
+      { const g = bumpG(now); g[1] += w; g[4] = (g[4] || 0) + w; }
+      changed();
+    }
+    function medianDwell() {
+      const d = S.dw; if (d.length < 8) return P.dwellMed;
+      const s = d.slice().sort((x, y) => x - y); return s[s.length >> 1];
+    }
+    // an event the person did on an article: kind = open | read | save | feed | visit
+    function act(a, kind, now) {
+      now = now || clock();
+      const w = P.like[kind]; if (!w) return;
+      like(a, w, now);
+      if (kind === "open" || kind === "read" || kind === "save") { S.n++; S.ev[kind]++; }
+      prune(); changed();
+    }
+    // how long an opened article / the reader stayed on screen, against the person's own norm
+    function dwell(a, ms, kind, now) {
+      now = now || clock();
+      if (ms >= 1000 && ms <= 600000) { S.dw.push(ms); if (S.dw.length > 60) S.dw.shift(); }
+      const f = clamp(ms / medianDwell(), 0, 3);
+      like(a, (kind === "read" ? 1.2 : 0.5) * f, now);
+      changed();
+    }
+    // "more of this" (+) / "less of this" (−): on the theme, the country and the source
+    function explicit(a, x, now) {
+      now = now || clock();
+      expose(a, now);
+      for (const k of keys(a).slice(0, 3)) if (k) { const o = get(k, now, true); o[2] = clamp(o[2] + x, -6, 6); }
+      S.n++; S.ev[x > 0 ? "more" : "less"]++;
+      changed(true);
+    }
+    // a theme / country / source chosen on purpose (filter, first-run chips)
+    function pin(key, x, now) {
+      now = now || clock();
+      const o = get(key, now, true); o[2] = clamp(o[2] + x, -6, 6);
+      S.n += 2.5; S.ev.pin++; changed(true);
+    }
+
+    // a light hint (a place visited): moves a feature a little, does not count as a strong action
+    function nudge(key, x, now) {
+      now = now || clock();
+      const o = get(key, now, true); o[2] = clamp(o[2] + x, -6, 6); changed();
+    }
+
+    /* ---- scoring ------------------------------------------------------ */
+    function conf() { return 1 - Math.exp(-S.n / P.confN); }
+    // countries and sources are sparser than themes: they need more evidence before they count
+    const SHR = { c: 1, k: P.shrinkK, s: P.shrinkS, g: 0.5 }, EXP = { c: 1, k: P.exploreK, s: P.exploreS, g: 0 };
+    function liftOf(key, now, r) {
+      const t = key.charCodeAt(0) === 99 && key.charCodeAt(1) === 115 ? "c" : key[0];      // "cs:" behaves like a theme
+      const o = S.f[key], sh = P.shrink * (SHR[t] || 1), ex = P.explore * (EXP[t] == null ? 1 : EXP[t]);
+      if (!o) return [0, ex];
+      const dt = Math.max(0, now - o[3]), k = Math.pow(0.5, dt / P.half), ks = Math.pow(0.5, dt / P.halfS), kx = Math.pow(0.5, dt / P.halfX);
+      const e = o[0] * k, p = o[1] * k, x = o[2] * kx, es = (o[4] || 0) * ks, ps = (o[5] || 0) * ks;
+      const long = clamp(Math.log(((p + r[0] * sh) / (e + sh)) / r[0]), -1.2, 2), short = clamp(Math.log(((ps + r[1] * sh) / (es + sh)) / r[1]), -1.5, 1.8);
+      const lift = (1 - P.wShort) * long + P.wShort * short + clamp(x, -4, 4) * 0.4;
+      return [clamp(lift, -3, 3), ex / Math.sqrt(1 + es / 3)];
+    }
+    function importance(a, ctx) {
+      const st = a.gn > 1 ? Math.min(1, Math.log2(1 + a.gn) / 5) : 0;
+      return 0.55 * st + 0.15 * (a.sn ? 1 : 0) + 0.15 * (a.im ? 1 : 0) + 0.15 * (ctx && ctx.rise && ctx.rise(a) ? 1 : 0);
+    }
+    function fresh(a, now) { return Math.pow(0.5, Math.max(0, now / 1000 - a.ts) / (P.recHalfH * 3600)); }
+    // returns { s: final score, I: interest (−1..1), imp, rec }
+    function score(a, now, ctx) {
+      now = now || clock();
+      const r = rate(now), slot = slotOf(new Date(now).getHours()), ks = keys(a);
+      let sum = 0;
+      for (let j = 0; j < 4; j++) { const k = ks[j]; if (!k) continue; const l = liftOf(k, now, r); sum += P.w[WK[j]] * (l[0] + l[1]); }
+      sum += P.w.cs * liftOf("cs:" + a.c + "@" + slot, now, r)[0];
+      const I = Math.tanh(sum / P.scale), imp = importance(a, ctx), rec = fresh(a, now), cf = conf();
+      return { s: P.mix.me * cf * I + P.mix.imp * imp + P.mix.rec * rec, I, imp, rec };
+    }
+    // the strongest reason this article suits the person (for "pourquoi cet article ?")
+    function why(a, now, ctx) {
+      now = now || clock();
+      const r = rate(now), ks = keys(a);
+      let best = null;
+      for (let j = 0; j < 4; j++) {
+        const k = ks[j]; if (!k) continue;
+        const l = liftOf(k, now, r)[0] * P.w[WK[j]];
+        if (l > 0.55 && (!best || l > best.l)) best = { kind: WK[j], key: k.slice(2), l };
+      }
+      return best;
+    }
+
+    // tiny sorted top-K holder: avoids sorting the whole pool
+    function topK(k) {
+      const arr = []; let min = -Infinity;
+      return {
+        add(v, o) {
+          if (arr.length >= k && v <= min) return;
+          let lo = 0, hi = arr.length;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m][0] >= v) lo = m + 1; else hi = m; }
+          arr.splice(lo, 0, [v, o]);
+          if (arr.length > k) arr.pop();
+          min = arr.length >= k ? arr[arr.length - 1][0] : -Infinity;
+        },
+        list() { return arr.map(x => x[1]); },
+      };
+    }
+
+    /* ---- ordering inside a zone: the person's matches first, nothing hidden --- */
+    function rank(arts, now, ctx) {
+      now = now || clock();
+      const sc = arts.map(a => ({ a, v: score(a, now, ctx).s }));
+      sc.sort((x, y) => y.v - x.v || y.a.ts - x.a.ts);
+      return reorder(sc.slice(0, 90), x => x.v, x => x.a).map(x => x.a).concat(sc.slice(90).map(x => x.a));
+    }
+    // light diversity: no long runs of the same theme or newspaper at the top
+    function reorder(list, val, art) {
+      const out = [], pool = list.slice();
+      while (pool.length) {
+        let bi = 0, bv = -Infinity;
+        const l1 = out.length ? art(out[out.length - 1]) : null, l2 = out.length > 1 ? art(out[out.length - 2]) : null;
+        for (let i = 0; i < Math.min(pool.length, 14); i++) {
+          const a = art(pool[i]);
+          let v = val(pool[i]);
+          if (l1 && a.c === l1.c) v -= 0.07; if (l2 && a.c === l2.c) v -= 0.07;
+          if (l1 && a.s && a.s === l1.s) v -= 0.12; if (l2 && a.s && a.s === l2.s) v -= 0.06;
+          if (v > bv) { bv = v; bi = i; }
+        }
+        out.push(pool.splice(bi, 1)[0]);
+      }
+      return out;
+    }
+
+    /* ---- the "Pour toi" feed ------------------------------------------- */
+    // arts: candidate articles (any size). Returns [{ a, kind: "match"|"essential"|"discover"|"rise", why }]
+    function feed(arts, n, now, ctx) {
+      now = now || clock(); n = n || 30;
+      const r = rate(now), cf = conf(), K = Math.max(120, n * 5);
+      const hs = topK(K), he = topK(K), hd = topK(K), best = new Map();
+      for (const a of arts) {
+        const sc = score(a, now, ctx);
+        const key = a.g || ("a" + (a.id != null ? a.id : a.u));
+        const prev = best.get(key);
+        if (prev && prev.sc.s >= sc.s) continue;      // one article per story: the one that suits best
+        best.set(key, { a, sc });
+      }
+      for (const o of best.values()) {
+        const { a, sc } = o;
+        hs.add(sc.s, o);
+        he.add(sc.imp * 0.75 + sc.rec * 0.5, o);
+        const ks = keys(a), lc = liftOf(ks[0], now, r), lk = ks[1] ? liftOf(ks[1], now, r) : [0, 0];
+        if (lc[0] <= 0.15 && lk[0] <= 0.15) hd.add(sc.imp * 0.7 + sc.rec * 0.3 + 0.4 * (lc[1] + lk[1]), o);   // outside the habits
+      }
+      const lists = { match: hs.list(), essential: he.list(), discover: hd.list() }, used = new Set(), out = [];
+      const pick = (kind, prevs) => {
+        const l = lists[kind]; let bi = -1, bv = -Infinity, c = 0;
+        for (let i = 0; i < l.length && c < 14; i++) {
+          const o = l[i]; if (used.has(o)) continue; c++;
+          let v = 1 - i * 0.002;
+          const a = o.a;
+          if (prevs[0] && a.c === prevs[0].c) v -= 0.08; if (prevs[1] && a.c === prevs[1].c) v -= 0.08;
+          if (prevs[0] && a.s && a.s === prevs[0].s) v -= 0.15;
+          if (v > bv) { bv = v; bi = i; }
+        }
+        return bi < 0 ? null : l[bi];
+      };
+      for (let k = 0; out.length < n && k < n * 3; k++) {
+        const quotaSlot = P.quota > 0 && k % P.quota === P.quota - 1;
+        const cold = cf < 0.12;
+        let kind = quotaSlot ? ((Math.floor(k / P.quota) % 2 === 0) ? "essential" : "discover") : (cold ? "essential" : "match");
+        if (cold && quotaSlot) kind = Math.floor(k / P.quota) % 2 === 0 ? "essential" : "discover";
+        const prevs = [out.length ? out[out.length - 1].a : null, out.length > 1 ? out[out.length - 2].a : null];
+        let o = pick(kind, prevs) || pick("match", prevs) || pick("essential", prevs);
+        if (!o) break;
+        used.add(o);
+        let w = null, realKind = kind;
+        if (kind === "match") { w = why(o.a, now, ctx); if (!w) realKind = "essential"; }
+        if (ctx && ctx.rise && ctx.rise(o.a) && kind !== "match") realKind = "rise";
+        out.push({ a: o.a, kind: realKind, why: w, sc: o.sc });
+      }
+      return out;
+    }
+
+    /* ---- what the site knows (shown to the person, who can erase it) -------- */
+    function insights(now, per) {
+      now = now || clock(); per = per || 5;
+      const r = rate(now)[0], out = { c: [], k: [], s: [], n: S.n, since: S.t0, ev: S.ev, conf: conf() };
+      for (const key of Object.keys(S.f)) {
+        const pre = key.slice(0, 2);
+        if (pre !== "c:" && pre !== "k:" && pre !== "s:") continue;
+        const o = S.f[key], kk = Math.pow(0.5, Math.max(0, now - o[3]) / P.half), kx = Math.pow(0.5, Math.max(0, now - o[3]) / P.halfX);
+        const e = o[0] * kk, p = o[1] * kk, x = o[2] * kx;
+        if (e + p < 3 && Math.abs(x) < 0.5) continue;
+        const lift = clamp(Math.log(((p + r * P.shrink) / (e + P.shrink)) / r), -2, 2) + clamp(x, -4, 4) * 0.4;
+        out[pre[0]].push({ key: key.slice(2), aff: lift, e, p, x });
+      }
+      for (const g of ["c", "k", "s"]) out[g].sort((a, b) => b.aff - a.aff);
+      return out;
+    }
+
+    return { P, lift(key, now) { now = now || clock(); return liftOf(key, now, rate(now)); }, rate(now) { return rate(now || clock()); }, load, dump, reset, expose, act, dwell, explicit, pin, nudge, score, why, rank, feed, insights, conf, slotOf, medianDwell, flush() { clearTimeout(saveTimer); saveTimer = 0; persist(S); }, get n() { return S.n; } };
+  }
+
+  const api = { create, DEFAULTS };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.WNMALGO = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* ======================================================================= */
 /* v22 — readable map: in a crowded spot only the most important articles  */
 /* are drawn, the rest is a "+N" tag; far out, country names only.         */
 /* ======================================================================= */
@@ -3669,6 +4089,448 @@ function closeReader() {
 $("rdClose").onclick = closeReader;
 window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("reader").hidden) { e.stopPropagation(); closeReader(); } }, true);
 
+/* ======================================================================= */
+/* v23 — stories (one event, many newspapers), rising places, pictures      */
+/* ======================================================================= */
+
+/* ---- pictures: the newspaper's own preview image, hidden if it fails ---- */
+function thumb(src, cls) {
+  const img = el("img", cls);
+  img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; img.alt = "";
+  img.onerror = () => img.remove();
+  img.src = src;
+  return img;
+}
+function setLeadImg(src) {
+  const box = $("pLeadImg");
+  box.replaceChildren();
+  if (!src) { box.hidden = true; return; }
+  const img = thumb(src);
+  img.onerror = () => { box.hidden = true; box.replaceChildren(); };
+  box.append(img); box.hidden = false;
+}
+
+/* ---- a story: every article about the same event, all countries ---- */
+function openStory(g, it) {
+  const items = [];
+  for (let i = 0; i < N; i++) if (A[i].g === g) items.push(i);
+  items.sort((a, b) => A[b].ts - A[a].ts);
+  const wasOpen = !!zone;
+  const prev = zone && !zone.story ? zone : (zone && zone.prev) || null;
+  zone = { reading: true, story: g, items, prev };
+  S.sel = null;
+  const srcs = new Set(items.map(i => A[i].s).filter(Boolean)), ccs = new Set(items.map(i => A[i].cc).filter(Boolean));
+  $("pKind").textContent = ""; $("pTitle").textContent = t("storyKind");
+  $("pMeta").textContent = t("storyMeta", { n: nfmt(Math.max(srcs.size, (it && it.gn) || 0)), c: nfmt(ccs.size) });
+  showPlaceParts(false);
+  // the story's headline and picture on top
+  const head = it || (items.length ? asItem(items[0]) : null);
+  const lead = $("pLead");
+  if (head) {
+    lead.textContent = trTitle(head); lead.hidden = false;
+    const sn = trSnip(head); $("pLeadSn").textContent = sn || ""; $("pLeadSn").hidden = !sn;
+    const withImg = items.map(i => A[i]).find(a => a.im);
+    setLeadImg((head && head.im) || (withImg && withImg.im) || "");
+    $("pLeadSrc").textContent = ""; $("pLeadMore").hidden = true;
+  }
+  shown = 60; renderList();
+  $("home").hidden = true; $("place").hidden = false;
+  if (!wasOpen) sheetBefore = sheetState;
+  setSheet(isPhone() ? "full" : sheetState);
+  // the places of the story, lit on the map
+  STORY_IDX = new Set(items);
+  dirty = true;
+}
+let STORY_IDX = null;
+const _closePanel = closePanel;
+closePanel = function () {
+  STORY_IDX = null;
+  if (zone && zone.story && zone.prev) { const p = zone.prev; zone = null; openZone(p.lon, p.lat, p.radiusKm, true, p.focusIdx); return; }
+  _closePanel();
+};
+$("pClose").onclick = closePanel;
+
+/* ---- rising places: many more articles in the last hours than usual ---- */
+let RISING = [];
+async function loadRising() {
+  try {
+    const j = await getJSON("trending.json");
+    RISING = (j.places || []).map(r => ({ ...r, ci: CAT_INDEX[r.c] ?? CAT_INDEX.general, lonR: r.lon * RAD, sinL: Math.sin(r.lat * RAD), cosL: Math.cos(r.lat * RAD) }));
+    RISING.hours = j.hours || 3;
+  } catch (e) { RISING = []; }
+  renderRising(); dirty = true;
+}
+function riseRadius(r) { return r.pr === 0 ? 450 : r.pr === 1 ? 140 : 30; }
+function renderRising() {
+  const box = $("riseBox"), list = $("riseList");
+  if (!box) return;
+  const live = DATA.kind === "live" && S.h1 === 0;
+  box.hidden = !RISING.length || !live;
+  list.replaceChildren();
+  if (box.hidden) return;
+  for (const r of RISING.slice(0, 5)) {
+    const it = { t: r.t, u: r.u, l: r.l, c: r.c, ci: r.ci, ts: Math.round(Date.now() / 1000), s: "" };
+    const { b, hd } = wireRow(it, { big: true, ts: null, ci: r.ci, place: (r.p || "").split(",")[0],
+      extra: t("riseSub", { n: nfmt(r.n), h: RISING.hours, r: r.ratio }) });
+    b.querySelector(".tm").textContent = "↑";
+    const iso = LANG_ISO[S.lang], pre = r.tr && r.tr[iso];
+    if (translated && pre && r.l !== iso) hd.textContent = pre;
+    b.onclick = () => { pendingName = (r.p || "").split(",")[0]; goTo(r.lon, r.lat, riseRadius(r)); };
+    hoverMark(b, r.lon, r.lat);
+    const li = el("li"); li.append(b); list.append(li);
+  }
+}
+// on the map: a red ring and the word "Rising" on each of these places
+function drawRising(C) {
+  if (!RISING.length || DATA.kind !== "live" || S.h1 !== 0) return;
+  ctx.font = "700 10.5px Inter, system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  const label = "↑ " + t("riseMap"), placed = [];
+  for (const r of RISING.slice(0, 10)) {
+    if (!fastProject(r.lonR, r.sinL, r.cosL, _pt)) continue;
+    const x = _pt[0], y = _pt[1];
+    if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    if (placed.some(([px, py]) => Math.abs(px - x) < 70 && Math.abs(py - y) < 34)) continue;   // one tag per crowded spot
+    placed.push([x, y]);
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(229,72,77,.9)";
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(229,72,77,.35)";
+    ctx.beginPath(); ctx.arc(x, y, 19, 0, 6.2832); ctx.stroke();
+    const w = ctx.measureText(label).width + 12;
+    ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 33, w, 17, 8.5); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(label, x - w / 2 + 6, y - 24.5);
+    if (r.ai == null || A[r.ai] === undefined || A[r.ai].u !== r.u) r.ai = A.findIndex(a => a.u === r.u);
+    if (r.ai >= 0) screenPins.push([x, y - 25, r.ai, r.n]);            // a tap on the tag opens the place
+  }
+  ctx.textAlign = "start";
+}
+const _drawPins = drawPins;
+drawPins = function (moving, C) {
+  _drawPins(moving, C);
+  if (STORY_IDX && STORY_IDX.size) {
+    // the places of the open story, ringed
+    ctx.lineWidth = 2; ctx.strokeStyle = C.label;
+    for (const i of STORY_IDX) if (i < N && fastProject(PLR[i], PSL[i], PCL[i], _pt)) { ctx.beginPath(); ctx.arc(_pt[0], _pt[1], 7, 0, 6.2832); ctx.stroke(); }
+  }
+  drawRising(C);
+};
+const _renderHotspots = renderHotspots;
+renderHotspots = function () { _renderHotspots(); renderRising(); };
+
+/* ======================================================================= */
+/* v24 — "Pour toi": a feed and an order that learn from what this reader  */
+/* does. The profile lives on this device only (see algo.js).              */
+/* ======================================================================= */
+Object.assign(WORDS.fr, {
+  tabForYou: "Pour toi", secForYou: "Pour toi", sortYou: "Pour toi", fyRefresh: "Actualiser", fyProfile: "Mon profil",
+  onbTitle: "Qu'est-ce qui t'intéresse ?", onbText: "Choisis quelques thèmes pour démarrer. Facultatif : le site apprend aussi tout seul, sur cet appareil.",
+  onbGo: "Commencer", onbSkip: "Passer",
+  fyNoteCold: "L'essentiel pour l'instant", fyNoteLearn: "Classé pour toi", fyMore: "Voir plus", fyEmpty: "Rien à proposer avec ces filtres.",
+  whyTheme: "Tu lis souvent : {x}", whyCountry: "Tu suis : {x}", whySource: "Une source que tu lis : {x}", whyStory: "Tu suis cette histoire",
+  whyEssential: "L'essentiel du jour", whyCovered: "Couvert par {n} journaux", whyDiscover: "Pour sortir de tes habitudes · {x}", whyRise: "En hausse",
+  fbMore: "Plus de ça", fbLess: "Moins de ça", fbMoreDone: "Noté : on t'en montrera plus", fbLessDone: "Noté : on t'en montrera moins (sans rien cacher)",
+  fyTag: "Pour toi",
+  persTitle: "Personnalisation", persOn: "Classer les articles pour moi", persShow: "Voir ce que le site a appris", persHide: "Masquer",
+  persReset: "Effacer mon profil", persSure: "Confirmer l'effacement", persDone: "Profil effacé",
+  persNote: "Tout reste sur cet appareil : rien n'est envoyé ni partagé. Les articles ne sont jamais cachés, seulement classés.",
+  persMeta: "{n} actions depuis le {d}", persThemes: "Tes thèmes", persCountries: "Tes pays", persSources: "Tes sources", persLess: "Tu lis moins",
+  persNone: "Pas encore assez d'actions pour dresser un profil. Ouvre quelques articles, ou choisis des thèmes dans « Pour toi ».",
+});
+Object.assign(WORDS.en, {
+  tabForYou: "For you", secForYou: "For you", sortYou: "For you", fyRefresh: "Refresh", fyProfile: "My profile",
+  onbTitle: "What are you interested in?", onbText: "Pick a few topics to start. Optional: the site also learns on its own, on this device.",
+  onbGo: "Start", onbSkip: "Skip",
+  fyNoteCold: "The essentials for now", fyNoteLearn: "Ranked for you", fyMore: "Show more", fyEmpty: "Nothing to suggest with these filters.",
+  whyTheme: "You often read: {x}", whyCountry: "You follow: {x}", whySource: "A source you read: {x}", whyStory: "You follow this story",
+  whyEssential: "The essentials today", whyCovered: "Covered by {n} newspapers", whyDiscover: "Outside your habits · {x}", whyRise: "Rising",
+  fbMore: "More like this", fbLess: "Less like this", fbMoreDone: "Noted: you'll see more of this", fbLessDone: "Noted: you'll see less of this (nothing is hidden)",
+  fyTag: "For you",
+  persTitle: "Personalisation", persOn: "Rank articles for me", persShow: "See what the site has learned", persHide: "Hide",
+  persReset: "Erase my profile", persSure: "Confirm erase", persDone: "Profile erased",
+  persNote: "Everything stays on this device: nothing is sent or shared. Articles are never hidden, only ranked.",
+  persMeta: "{n} actions since {d}", persThemes: "Your topics", persCountries: "Your countries", persSources: "Your sources", persLess: "You read less",
+  persNone: "Not enough actions yet to build a profile. Open a few articles, or pick topics in “For you”.",
+});
+
+/* ---- the engine and the bridge to the page's articles ---- */
+const ENG = WNMALGO.create({ save: s => store("algo", s) });
+ENG.load(recall("algo", null));
+let PERS = recall("persOn", true);
+let ADP = [], ADPA = null;
+function adapt(i) {
+  if (ADPA !== A) { ADP = []; ADPA = A; }
+  let o = ADP[i];
+  if (!o) { const a = A[i]; o = ADP[i] = { id: i, u: a.u, c: CATS[a.ci][0], k: a.cc, s: a.s, g: a.g, gn: a.gn, ts: a.ts, im: a.im, sn: a.sn }; }
+  return o;
+}
+function artOf(it) {
+  if (it.idx != null && A[it.idx]) return adapt(it.idx);
+  return { id: "x" + (it.u || it.t), u: it.u, c: CATS[it.ci][0], k: it.cc, s: it.s, g: it.g, gn: it.gn, ts: it.ts, im: it.im, sn: it.sn };
+}
+let riseG = new Set(), riseU = new Set();
+function syncRise() { riseG = new Set((RISING || []).map(r => r.g).filter(Boolean)); riseU = new Set((RISING || []).map(r => r.u).filter(Boolean)); }
+const CTX = { rise: a => (a.g && riseG.has(a.g)) || (a.u && riseU.has(a.u)) };
+let persDirty = false;                              // the map's choice of pins follows the profile at calm moments
+function applyPersToMap() { if (!persDirty) return; persDirty = false; IMP = null; pileCache.key = ""; dirty = true; }
+
+/* ---- order inside a place: what this reader likes first, nothing hidden ---- */
+function fyRank(items) {
+  if (!PERS || items.length < 2) return false;
+  const arts = items.map(adapt), r = ENG.rank(arts, Date.now(), CTX);
+  for (let k = 0; k < r.length; k++) items[k] = r[k].id;
+  return true;
+}
+// the map's piles pick their representatives by importance: a nudge of ± a few hours for the reader's taste
+const _importance = importance;
+importance = function (i) {
+  const v = _importance(i);
+  if (!PERS || ENG.conf() < 0.15 || !A[i]) return v;
+  return v + 14400 * ENG.conf() * ENG.score(adapt(i), Date.now(), CTX).I;
+};
+
+/* ---- what the reader does: seen, opened, time spent, read, saved ---- */
+const WATCH = new WeakMap();
+const IOS = {};
+function ioFor(name) {
+  if (IOS[name] || typeof IntersectionObserver === "undefined") return IOS[name];
+  IOS[name] = new IntersectionObserver(entries => {
+    for (const en of entries) {
+      const st = WATCH.get(en.target); if (!st) continue;
+      clearTimeout(st.timer);
+      if (en.isIntersecting && en.intersectionRatio >= 0.6) st.timer = setTimeout(() => { if (PERS) ENG.expose(st.a); }, 800);
+    }
+  }, { threshold: [0, 0.6, 1] });
+  return IOS[name];
+}
+function fyReset(name) { if (IOS[name]) { IOS[name].disconnect(); } }
+function fyWatch(row, it, name) {
+  if (!PERS) return;
+  const a = artOf(it);
+  WATCH.set(row, { a });
+  const io = ioFor(name); if (io) io.observe(row);
+  // a small tag on the cards that match this reader
+  if (ENG.conf() > 0.25) {
+    const s = ENG.score(a, Date.now(), CTX);
+    if (s.I > 0.35) { const src = row.querySelector(".src"); if (src) src.append(el("span", "fy-tag", t("fyTag"))); }
+  }
+}
+let OPEN = null;                                    // the card currently expanded: { a, t0 }
+function endOpen() {
+  if (!OPEN) return;
+  const ms = performance.now() - OPEN.t0; ENG.dwell(OPEN.a, ms, "open"); OPEN = null; persDirty = true;
+}
+function fyCard(it, open) {
+  if (!PERS) return;
+  endOpen();
+  if (open) { const a = artOf(it); ENG.act(a, "open"); OPEN = { a, t0: performance.now() }; }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { endOpen(); ENG.flush(); } });
+window.addEventListener("pagehide", () => { endOpen(); ENG.flush(); });
+let READ = null;
+const _openReader = openReader;
+openReader = function (it) {
+  if (PERS) { endOpen(); const a = artOf(it); ENG.act(a, "read"); READ = { a, t0: performance.now() }; }
+  _openReader(it);
+};
+const _closeReader = closeReader;
+closeReader = function () {
+  if (READ) { ENG.dwell(READ.a, performance.now() - READ.t0, "read"); READ = null; persDirty = true; }
+  _closeReader();
+};
+$("rdClose").onclick = closeReader;
+const _toggleRead = toggleRead;
+toggleRead = function (it, btn) {
+  const was = isSaved(it);
+  _toggleRead(it, btn);
+  if (PERS && !was) { ENG.act(artOf(it), "save"); persDirty = true; }
+};
+// "more / less like this" on an opened card
+function fyFeedback(it) {
+  if (!PERS) return null;
+  const a = artOf(it), box = el("div", "fy-fb");
+  const more = el("button", null, t("fbMore")), less = el("button", null, t("fbLess"));
+  const done = x => { ENG.explicit(a, x); more.disabled = less.disabled = true; toast(t(x > 0 ? "fbMoreDone" : "fbLessDone")); persDirty = true; renderPers(); };
+  more.onclick = e => { e.stopPropagation(); done(2.5); };
+  less.onclick = e => { e.stopPropagation(); done(-2.5); };
+  box.append(more, less);
+  return box;
+}
+// a theme, country or source chosen in the filters says what the reader wants
+let FSNAP = { c: new Set(S.catSel), k: new Set(FILT.cc), s: new Set(FILT.src) };
+const _applyFilter = applyFilter;
+applyFilter = function () {
+  _applyFilter();
+  if (PERS) {
+    for (const c of S.catSel) if (!FSNAP.c.has(c)) ENG.pin("c:" + c, 2);
+    for (const k of FILT.cc) if (!FSNAP.k.has(k)) ENG.pin("k:" + k, 2);
+    for (const s of FILT.src) if (!FSNAP.s.has(s)) ENG.pin("s:" + s, 1.5);
+  }
+  FSNAP = { c: new Set(S.catSel), k: new Set(FILT.cc), s: new Set(FILT.src) };
+  persDirty = true;
+  clearTimeout(applyFilter._t); applyFilter._t = setTimeout(() => { if (feedTab === "foryou" && !$("home").hidden) renderForYou(true); }, 500);
+};
+// opening a place is a light hint for its country
+const _openZone = openZone;
+openZone = function (lon, lat, radiusKm, keepTab, focusIdx, onlyIfNews) {
+  const ok = _openZone(lon, lat, radiusKm, keepTab, focusIdx, onlyIfNews);
+  if (ok && PERS && !keepTab && zone && zone.items && zone.items.length) {
+    const c = new Map();
+    for (const i of zone.items.slice(0, 120)) { const k = A[i] && A[i].cc; if (k) c.set(k, (c.get(k) || 0) + 1); }
+    let best = null, bn = 0; for (const [k, n] of c) if (n > bn) { best = k; bn = n; }
+    if (best && bn >= zone.items.slice(0, 120).length * 0.5) ENG.nudge("k:" + best, 0.3);
+  }
+  return ok;
+};
+
+/* ---- the "Pour toi" feed ---- */
+let fyList = [], fyShown = 30, fyLast = 0, fyPicked = new Set();
+function whyText(e) {
+  const a = e.a;
+  if (e.kind === "rise") return t("whyRise");
+  if (e.kind === "discover") return t("whyDiscover", { x: catShort(CAT_INDEX[a.c] ?? CAT_INDEX.general) });
+  if (e.kind === "match" && e.why) {
+    const w = e.why;
+    if (w.kind === "g") return t("whyStory");
+    if (w.kind === "c") return t("whyTheme", { x: catShort(CAT_INDEX[w.key] ?? CAT_INDEX.general) });
+    if (w.kind === "k") return t("whyCountry", { x: regionName(w.key) });
+    if (w.kind === "s") return t("whySource", { x: w.key });
+  }
+  return a.gn > 4 ? t("whyCovered", { n: nfmt(a.gn) }) : t("whyEssential");
+}
+function fyRow(e) {
+  const i = e.a.id, it = asItem(i);
+  const place = (it.p || "").split(",")[0] || countryOf(A[i]) || "—";
+  const { b, hd } = wireRow(it, { big: true, place, ci: it.ci, queue: typeof feedTab === "undefined" || feedTab === "foryou" });
+  b.classList.add("fy");
+  const why = el("div", "why " + (e.kind === "match" && e.why ? "match" : e.kind), whyText(e));
+  const body = b.querySelector(".bd");
+  body.append(why);
+  if (it.g && it.gn > 1) why.append(el("span", "nsrc", t("nSources", { n: nfmt(it.gn) })));
+  if (it.im) b.append(thumb(it.im, "wr-img"));
+  b.onclick = () => { if (PERS) { ENG.act(e.a, "feed"); persDirty = true; } goTo(A[i].lon, A[i].lat, A[i].pr === 0 ? 500 : 60, i, false, hd); };
+  hoverMark(b, A[i].lon, A[i].lat);
+  if (PERS) { WATCH.set(b, { a: e.a }); const io = ioFor("feed"); if (io) io.observe(b); }
+  const li = el("li"); li.append(b); return li;
+}
+function drawForYou() {
+  const box = $("fyList"); if (!box) return;
+  box.replaceChildren(); fyReset("feed");
+  $("fyOnb").hidden = !(PERS && ENG.n < 4 && !recall("onbDone", false));
+  if (!PERS) return;
+  if (!N) { box.append(el("li", "empty", t("loading"))); return; }
+  if (!fyList.length) { box.append(emptyRow(t("fyEmpty"))); $("fyMore").hidden = true; return; }
+  fyList.slice(0, fyShown).forEach(e => box.append(fyRow(e)));
+  const more = $("fyMore"); more.hidden = fyList.length <= fyShown; more.textContent = t("fyMore");
+  $("fyNote").textContent = ENG.conf() < 0.2 ? t("fyNoteCold") : t("fyNoteLearn");
+}
+function renderForYou(force) {
+  if (!$("fyList")) return;
+  if (!PERS) { drawForYou(); return; }
+  const now = Date.now();
+  if (!force && fyList.length && now - fyLast < 4000) { drawForYou(); return; }
+  fyLast = now; syncRise();
+  const pool = [];
+  for (let i = 0; i < N; i++) if (VIS[i]) pool.push(adapt(i));
+  fyList = ENG.feed(pool, 60, now, CTX);
+  drawForYou();
+}
+$("fyMore").onclick = () => { fyShown += 20; drawForYou(); };
+$("fyRefresh").onclick = () => { fyShown = 30; renderForYou(true); $("homeScroll").scrollTop = 0; };
+$("fyProfile").onclick = () => { $("settings").hidden = false; const b = $("persBox"); if (b.hidden) $("persShow").click(); setTimeout(() => $("persBox").scrollIntoView({ block: "center" }), 60); };
+
+// first-run chips: a few themes to start from (optional)
+(function buildOnboarding() {
+  const box = $("fyChips"), pick = new Set();
+  CATS.forEach((c, ci) => {
+    if (c[0] === "general") return;
+    const b = el("button"); b.setAttribute("aria-pressed", "false");
+    const d = el("i"); d.style.background = c[2]; b.append(d, document.createTextNode(catShort(ci)));
+    b.onclick = () => { const on = !pick.has(c[0]); on ? pick.add(c[0]) : pick.delete(c[0]); b.setAttribute("aria-pressed", String(on)); };
+    box.append(b);
+  });
+  $("fyOnbGo").onclick = () => { for (const k of pick) ENG.pin("c:" + k, 2); store("onbDone", true); persDirty = true; renderForYou(true); };
+  $("fyOnbSkip").onclick = () => { store("onbDone", true); drawForYou(); };
+})();
+function rebuildOnboardingLabels() { const bs = $("fyChips").querySelectorAll("button"); let j = 0; CATS.forEach((c, ci) => { if (c[0] === "general") return; const b = bs[j++]; if (b) b.lastChild.textContent = catShort(ci); }); }
+
+// tab + home
+const _setFeedTab = setFeedTab;
+setFeedTab = function (tab) {
+  if (tab === "foryou" && !PERS) tab = "top";
+  _setFeedTab(tab);
+  if (tab === "foryou") { applyPersToMap(); renderForYou(); }
+};
+document.querySelectorAll("#feedTabs button").forEach(b => b.onclick = () => setFeedTab(b.dataset.tab));
+const _closePanel2 = closePanel;
+closePanel = function () {
+  endOpen();
+  const had = !!zone;
+  _closePanel2();
+  if (had) { applyPersToMap(); if (feedTab === "foryou") renderForYou(true); }
+};
+$("pClose").onclick = closePanel;
+const _renderHotspots2 = renderHotspots;
+renderHotspots = function () { _renderHotspots2(); if (feedTab === "foryou") { if (fyList.length) drawForYou(); else renderForYou(true); } };
+
+/* ---- settings: switch, what was learned, erase ---- */
+function setPers(on) {
+  PERS = on; store("persOn", on);
+  $("swPers").setAttribute("aria-checked", String(on));
+  $("tabForYou").hidden = !on;
+  const opt = $("sortSel").querySelector('[value="you"]'); if (opt) opt.hidden = !on;
+  if (!on) { endOpen(); if (feedTab === "foryou") setFeedTab("top"); if (sortBy === "you") { sortBy = "new"; $("sortSel").value = "new"; } }
+  else { sortBy = "you"; $("sortSel").value = "you"; if (feedTab !== "foryou") setFeedTab("foryou"); }
+  persDirty = true; applyPersToMap();
+  if (zone && !zone.reading) { sortItems(); renderList(); }
+  renderPers();
+}
+$("swPers").onclick = () => setPers(!PERS);
+let persOpen = false;
+$("persShow").onclick = () => { persOpen = !persOpen; $("persBox").hidden = !persOpen; $("persShow").textContent = t(persOpen ? "persHide" : "persShow"); renderPers(); };
+function persSection(title, rows, neg) {
+  const sec = el("div", "pers-sec"); sec.append(el("h5", null, title));
+  for (const r of rows) {
+    const row = el("div", "pers-row"), bar = el("div", "pers-bar" + (neg ? " neg" : "")), fill = el("i");
+    fill.style.width = Math.round(Math.max(0.06, Math.min(1, Math.abs(r.aff) / 1.6)) * 100) + "%";
+    bar.append(fill); row.append(el("span", null, r.label), bar); sec.append(row);
+  }
+  return sec;
+}
+function renderPers() {
+  const box = $("persBox"); if (!box || box.hidden) return;
+  box.replaceChildren();
+  const ins = ENG.insights(Date.now(), 5);
+  const d = new Date(ins.since).toLocaleDateString(locale(), { day: "numeric", month: "long" });
+  box.append(el("div", "pers-meta", t("persMeta", { n: nfmt(ins.n), d })));
+  const th = ins.c.filter(x => x.aff > 0.1).slice(0, 5).map(x => ({ label: catShort(CAT_INDEX[x.key] ?? CAT_INDEX.general), aff: x.aff }));
+  const ko = ins.k.filter(x => x.aff > 0.2).slice(0, 5).map(x => ({ label: regionName(x.key), aff: x.aff }));
+  const so = ins.s.filter(x => x.aff > 0.2).slice(0, 4).map(x => ({ label: x.key, aff: x.aff }));
+  const lo = ins.c.filter(x => x.aff < -0.25).slice(-3).reverse().map(x => ({ label: catShort(CAT_INDEX[x.key] ?? CAT_INDEX.general), aff: x.aff }));
+  if (!th.length && !ko.length && !so.length) { box.append(el("div", "pers-meta", t("persNone"))); return; }
+  if (th.length) box.append(persSection(t("persThemes"), th));
+  if (ko.length) box.append(persSection(t("persCountries"), ko));
+  if (so.length) box.append(persSection(t("persSources"), so));
+  if (lo.length) box.append(persSection(t("persLess"), lo, true));
+}
+let resetT = 0;
+$("persReset").onclick = () => {
+  const b = $("persReset");
+  if (!resetT) { b.textContent = t("persSure"); resetT = setTimeout(() => { resetT = 0; b.textContent = t("persReset"); }, 4000); return; }
+  clearTimeout(resetT); resetT = 0; b.textContent = t("persReset");
+  ENG.reset(); store("onbDone", false); fyList = []; fyLast = 0; persDirty = true; applyPersToMap();
+  toast(t("persDone")); renderPers(); if (feedTab === "foryou") renderForYou(true);
+  if (zone && !zone.reading) { sortItems(); renderList(); }
+};
+// languages: keep the new texts in step with the single language setting
+const _setUiLang = typeof setUiLang === "function" ? setUiLang : null;
+if (_setUiLang) setUiLang = function (l) { _setUiLang(l); rebuildOnboardingLabels(); $("persShow").textContent = t(persOpen ? "persHide" : "persShow"); $("persReset").textContent = t("persReset"); drawForYou(); renderPers(); };
+
+/* ---- start ---- */
+$("swPers").setAttribute("aria-checked", String(PERS));
+$("tabForYou").hidden = !PERS;
+(function () { const opt = $("sortSel").querySelector('[value="you"]'); if (opt) opt.hidden = !PERS; if (!PERS) { sortBy = "new"; $("sortSel").value = "new"; } })();
+if (!recall("feedTabV24", false)) { store("feedTabV24", true); if (PERS) setFeedTab("foryou"); }
+else if (feedTab === "foryou") setFeedTab(PERS ? "foryou" : "top");
+
 
 
 /* ======================================================================= */
@@ -3718,6 +4580,7 @@ async function boot() {
   $("overlay").style.opacity = 0; setTimeout(() => $("overlay").hidden = true, 600);
   loadLevel("l1", "countries-l1.json");
   getJSON("cities.json").then(c => { CITIES = c; dirty = true; }).catch(() => {}).finally(startAtUser);
+  loadRising(); setInterval(loadRising, 10 * 60 * 1000);
   renderHotspots(); renderLatest();
   try {
     META = await getJSON("articles.json");

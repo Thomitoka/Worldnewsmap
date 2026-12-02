@@ -409,7 +409,11 @@ def load_gazetteer():
                     continue
                 if a.islower() and LATIN.search(a):    # lowercase variants are noise
                     continue
-                keys.add(norm(a))
+                k = norm(a)
+                # a foreign name of a city that is also a country's name ("Albania" for Albany, NY): the country wins
+                if any(c["level"] == 0 for c in gz.index.get(k, ())):
+                    continue
+                keys.add(k)
         for k in keys:
             gz.add(k, cand)
     for name, ascii_, alts, lat, lon, cc, adm1, pop in cities:
@@ -1346,6 +1350,26 @@ def _head_bytes(url, timeout=7, cap=300_000):
     return buf, cs
 
 
+def extract_image(buf, base_url):
+    """The picture the newspaper chose for link previews (og:image), as an absolute https URL."""
+    from urllib.parse import urljoin
+    end = buf.lower().find(b"</head")
+    head = buf[:end] if end > 0 else buf[:200_000]
+    for m in _META.finditer(head):
+        attrs = {}
+        for a in _ATTR.finditer(m.group(0)):
+            attrs[a.group(1).lower()] = a.group(3) if a.group(3) is not None else (a.group(4) if a.group(4) is not None else a.group(5))
+        name = (attrs.get(b"property") or attrs.get(b"name") or b"").lower()
+        if name in (b"og:image", b"og:image:secure_url", b"twitter:image", b"twitter:image:src") and attrs.get(b"content"):
+            u = html.unescape(attrs[b"content"].decode("utf-8", "replace")).strip()
+            u = urljoin(base_url, u)
+            if u.startswith("http://"):
+                u = "https://" + u[7:]
+            if u.startswith("https://") and len(u) < 400 and not re.search(r"(?i)(logo|favicon|default|placeholder|sprite)[^/]*$", u):
+                return u
+    return ""
+
+
 def extract_preview(buf, cs, title=""):
     end = buf.lower().find(b"</head")
     head = buf[:end] if end > 0 else buf[:200_000]
@@ -1355,7 +1379,8 @@ def extract_preview(buf, cs, title=""):
         for a in _ATTR.finditer(m.group(0)):
             attrs[a.group(1).lower()] = a.group(3) if a.group(3) is not None else (a.group(4) if a.group(4) is not None else a.group(5))
         name = (attrs.get(b"property") or attrs.get(b"name") or b"").lower()
-        if name in (b"og:description", b"twitter:description", b"description") and attrs.get(b"content"):
+        if name in (b"og:description", b"twitter:description", b"description", b"og:image", b"og:image:secure_url",
+                    b"twitter:image", b"twitter:image:src") and attrs.get(b"content"):
             found.setdefault(name, attrs[b"content"])
     for k in (b"og:description", b"twitter:description", b"description"):
         if k in found:
@@ -1378,15 +1403,16 @@ def fetch_previews(articles, first_keys):
     """Fill a["sn"] for articles that have none yet; a["sf"] = 1 marks a page already tried."""
     from urllib.parse import urlsplit
     import threading
-    todo = [a for a in articles if not a.get("sn") and not a.get("sf") and a.get("u", "").startswith("http")
+    # sf: 1 = page read before pictures were kept (read again, after the new ones), 2 = done
+    todo = [a for a in articles if (a.get("sf") or 0) < 2 and a.get("u", "").startswith("http")
             and not any(h in urlsplit(a["u"]).netloc for h in NO_PREVIEW_HOSTS)]
-    todo.sort(key=lambda a: (url_key(a["u"]) not in first_keys, -a["ts"]))
+    todo.sort(key=lambda a: (bool(a.get("sf")), url_key(a["u"]) not in first_keys, -a["ts"]))
     todo = todo[:PREVIEW_MAX]
     if not todo:
         return
     t0 = time.time()
     per_host, lock = {}, threading.Lock()
-    got = [0, 0]
+    got = [0, 0, 0]
 
     def one(a):
         if time.time() - t0 > PREVIEW_BUDGET:
@@ -1397,22 +1423,27 @@ def fetch_previews(articles, first_keys):
         with sem:
             if time.time() - t0 > PREVIEW_BUDGET:
                 return
-            a["sf"] = 1
+            a["sf"] = 2
             try:
                 buf, cs = _head_bytes(a["u"])
                 txt = extract_preview(buf, cs, a.get("t", "")) if buf else ""
+                img = extract_image(buf, a["u"]) if buf else ""
             except Exception:  # noqa: BLE001
-                txt = ""
-            if txt:
+                txt, img = "", ""
+            if txt and not a.get("sn"):
                 a["sn"] = txt
+            if txt:
                 got[0] += 1
+            if img:
+                a["im"] = img
+                got[2] += 1
             got[1] += 1
 
     with ThreadPoolExecutor(PREVIEW_WORKERS) as ex:
         list(ex.map(one, todo))
-    log(f"previews: {got[0]} found on {got[1]} pages in {time.time() - t0:.0f}s "
+    log(f"previews: {got[0]} found, {got[2]} pictures, on {got[1]} pages in {time.time() - t0:.0f}s "
         f"({len(todo) - got[1]} left for the next run)")
-    STATS["previews"] = {"found": got[0], "tried": got[1], "queued": len(todo)}
+    STATS["previews"] = {"found": got[0], "pictures": got[2], "tried": got[1], "queued": len(todo)}
 
 
 def main():
@@ -1481,15 +1512,16 @@ def main():
     # previews already found (or tried) by earlier runs stay with their article
     known_sn = {}
     for a in prev + prev_week:
-        if a.get("sn") or a.get("sf"):
-            known_sn[url_key(a["u"])] = (a.get("sn", ""), a.get("sf", 0))
+        if a.get("sn") or a.get("sf") or a.get("im"):
+            known_sn[url_key(a["u"])] = (a.get("sn", ""), a.get("sf", 0), a.get("im", ""))
     for a in merged + older:
-        if not a.get("sn"):
-            sn, sf = known_sn.get(url_key(a["u"]), ("", 0))
-            if sn:
-                a["sn"] = sn
-            if sf:
-                a["sf"] = 1
+        sn, sf, im = known_sn.get(url_key(a["u"]), ("", 0, ""))
+        if sn and not a.get("sn"):
+            a["sn"] = sn
+        if sf and (a.get("sf") or 0) < sf:
+            a["sf"] = sf
+        if im and not a.get("im"):
+            a["im"] = im
     if PREVIEW_BUDGET > 0:
         first = {url_key(a["u"]) for a in cap_per_hour(list(merged), cutoff, OVERVIEW_MAX)}
         try:
