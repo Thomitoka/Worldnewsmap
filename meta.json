@@ -1,0 +1,62 @@
+{
+ "generated": "2026-12-05T12:05:38.694470+00:00",
+ "count": 58966,
+ "overview": 25000,
+ "window_h": 24,
+ "took_s": 412.9,
+ "stats": {
+  "sources": {
+   "rss": 685,
+   "gnews": 19568,
+   "gdelt": 38713
+  },
+  "categories": {
+   "politics": 8182,
+   "society": 7069,
+   "culture": 3993,
+   "general": 18123,
+   "disaster": 2466,
+   "sport": 2964,
+   "conflict": 4204,
+   "environment": 899,
+   "health": 4463,
+   "economy": 5081,
+   "tech": 1522
+  },
+  "precision": {
+   "0": 19987,
+   "1": 4137,
+   "2": 34455,
+   "3": 387
+  },
+  "gdelt_place": {
+   "gdelt": 6906,
+   "dropped": 1741,
+   "title": 4320
+  },
+  "local": {
+   "refined": 405
+  },
+  "errors": [
+   "https://data.gdeltproject.org/gdeltv2/20261205114500.gkg.csv.zip -> HTTPError",
+   "https://data.gdeltproject.org/gdeltv2/20261205113000.translation.gkg.csv.zip -> HTTPError",
+   "https://data.gdeltproject.org/gdeltv2/20261205114500.translation.gkg.csv.zip -> HTTPError",
+   "('section', 'SPORTS', ('PE', 'es-419', 'PE', 'PE:es-419'), None) -> HTTPError",
+   "('geo', 'Palma', ('ES', 'es', 'ES', 'ES:es'), 'Palma') -> HTTPError",
+   "('geo', 'Port Said', ('EG', 'ar', 'EG', 'EG:ar'), 'Port Said') -> HTTPError",
+   "('geo', 'Tanta', ('EG', 'ar', 'EG', 'EG:ar'), 'Tanta') -> HTTPError",
+   "('geo', 'Esna', ('EG', 'ar', 'EG', 'EG:ar'), 'Esna') -> HTTPError",
+   "('geo', 'Las Tunas', ('CU', 'es-419', 'CU', 'CU:es-419'), 'Las Tunas') -> HTTPError",
+   "('geo', 'Thuận An', ('VN', 'vi', 'VN', 'VN:vi'), 'Thuận An') -> HTTPError",
+   "('https://www.timesofisrael.com/feed/', 'en') -> HTTPError",
+   "('https://www.cbc.ca/webfeed/rss/rss-world', 'en') -> TimeoutError"
+  ],
+  "previews": {
+   "found": 10200,
+   "pictures": 9792,
+   "tried": 11138,
+   "queued": 11138
+  },
+  "error_count": 12
+ }
+}
