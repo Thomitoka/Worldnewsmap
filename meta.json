@@ -1,0 +1,60 @@
+{
+ "generated": "2026-12-12T05:55:11.836021+00:00",
+ "count": 44418,
+ "overview": 25000,
+ "window_h": 24,
+ "took_s": 344.6,
+ "stats": {
+  "sources": {
+   "rss": 624,
+   "gnews": 19618,
+   "gdelt": 24176
+  },
+  "categories": {
+   "society": 4490,
+   "politics": 6008,
+   "general": 15773,
+   "sport": 1905,
+   "disaster": 1768,
+   "culture": 2828,
+   "conflict": 2386,
+   "economy": 4021,
+   "health": 3269,
+   "tech": 1350,
+   "environment": 620
+  },
+  "precision": {
+   "0": 14845,
+   "2": 27010,
+   "3": 314,
+   "1": 2249
+  },
+  "gdelt_place": {
+   "gdelt": 4779,
+   "title": 3021,
+   "dropped": 1008
+  },
+  "local": {
+   "refined": 449
+  },
+  "errors": [
+   "https://data.gdeltproject.org/gdeltv2/20261212050000.translation.gkg.csv.zip -> HTTPError",
+   "https://data.gdeltproject.org/gdeltv2/20261212051500.translation.gkg.csv.zip -> HTTPError",
+   "('geo', 'Palma', ('ES', 'es', 'ES', 'ES:es'), 'Palma') -> HTTPError",
+   "('geo', 'Port Said', ('EG', 'ar', 'EG', 'EG:ar'), 'Port Said') -> HTTPError",
+   "('geo', 'Tanta', ('EG', 'ar', 'EG', 'EG:ar'), 'Tanta') -> HTTPError",
+   "('geo', 'Esna', ('EG', 'ar', 'EG', 'EG:ar'), 'Esna') -> HTTPError",
+   "('geo', 'Las Tunas', ('CU', 'es-419', 'CU', 'CU:es-419'), 'Las Tunas') -> HTTPError",
+   "('geo', 'Thuận An', ('VN', 'vi', 'VN', 'VN:vi'), 'Thuận An') -> HTTPError",
+   "('https://www.timesofisrael.com/feed/', 'en') -> HTTPError",
+   "('https://www.cbc.ca/webfeed/rss/rss-world', 'en') -> TimeoutError"
+  ],
+  "previews": {
+   "found": 6795,
+   "pictures": 6397,
+   "tried": 7567,
+   "queued": 7567
+  },
+  "error_count": 10
+ }
+}
