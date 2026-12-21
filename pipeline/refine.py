@@ -31,6 +31,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -176,10 +177,10 @@ def madlad_dir():
     return None
 
 
-def madlad(texts, deadline):
+def madlad(texts, deadline, tgt="fr"):
     """texts -> French texts ('' where not done). MADLAD-400 through CTranslate2."""
     if os.environ.get("WNM_MADLAD_FAKE"):
-        return ["FR:" + t[:40] for t in texts]
+        return [tgt.upper() + ":" + t[:40] for t in texts]
     import ctranslate2
     import sentencepiece as spm
     d = madlad_dir()
@@ -194,7 +195,7 @@ def madlad(texts, deadline):
             out += [""] * (len(texts) - i)
             break
         part = texts[i:i + 16]
-        toks = [sp.encode("<2fr> " + t, out_type=str) + ["</s>"] for t in part]
+        toks = [sp.encode(f"<2{tgt}> " + t, out_type=str) + ["</s>"] for t in part]
         res = tr.translate_batch(toks, beam_size=3, max_batch_size=16, max_decoding_length=160,
                                  no_repeat_ngram_size=4)
         out += [sp.decode(r.hypotheses[0]) for r in res]
@@ -202,6 +203,22 @@ def madlad(texts, deadline):
 
 
 WEAK = {"vi", "th", "id", "ms", "tr", "hi", "bn", "ur", "fa", "he", "el", "uk", "ro", "hu", "cs", "pl", "sv", "fi", "ko", "ja", "zh", "ar", "ru"}
+
+
+def words(text):
+    """Content words, lower-case, no accents, crude singular: enough to compare two translations."""
+    t = unicodedata.normalize("NFKD", text.lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return {w[:-1] if w.endswith("s") else w for w in re.findall(r"[a-z0-9]{4,}", t)}
+
+
+def faithful(back, reference):
+    """MADLAD sometimes invents a fluent sentence unrelated to the headline. Its French is translated back into
+    English and compared with the machine's English draft: an invention shares (almost) nothing with it."""
+    ref, got = words(reference), words(back)
+    if len(ref) < 3 or not got:
+        return True                                    # nothing to compare with: trust the model
+    return len(ref & got) / min(len(ref), len(got)) >= 0.15
 
 
 def rank(a):
@@ -234,7 +251,8 @@ def main():
     month = time.strftime("%Y-%m", time.gmtime())
     if not usage or usage.get("month") != month:
         usage = {"month": month, "chars": 0}
-    done = {k: v for k, v in done.items() if k in live and isinstance(v, dict)}   # forget what left the site
+    done = {k: v for k, v in done.items() if k in live and isinstance(v, dict)
+            and not (os.environ.get("WNM_MADLAD") and "e" not in v)}   # untagged = unchecked early MADLAD output   # forget what left the site
     akey = os.environ.get("AZURE_TRANSLATOR_KEY", "").strip()
     aregion = os.environ.get("AZURE_TRANSLATOR_REGION", "").strip()
 
@@ -278,13 +296,32 @@ def main():
         except Exception as e:  # noqa: BLE001
             log("madlad failed:", str(e)[:200])
             got = []
-        n = 0
-        for a, v in zip(pick, got):
-            v = clean(v, a["t"])
-            if v and T.plausible(a["t"], v):
-                done[T.tkey(a)] = {"fr": v, "ts": int(time.time())}
+        # English drafts of the machine, to check that MADLAD stayed faithful
+        draft_en = {}
+        for path in files:
+            sd = T.load(T.side(path, "en"), {}) or {}
+            for a, t in zip(T.arts_of(path), sd.get("t", [])):
+                if t:
+                    draft_en[T.tkey(a)] = t
+        cleaned = [clean(v, a["t"]) for a, v in zip(pick, got)]
+        idx = [i for i, v in enumerate(cleaned) if v and T.plausible(pick[i]["t"], v)]
+        try:
+            back = madlad([cleaned[i] for i in idx], deadline + 240, "en") if idx else []
+        except Exception as e:  # noqa: BLE001
+            log("madlad back-check failed:", str(e)[:200])
+            back = []
+        n = bad = 0
+        for j, i in enumerate(idx):
+            a = pick[i]
+            if j >= len(back) or not back[j]:
+                continue                                  # not checked in time: leave it for the next run
+            ref = a["t"] if T.src_lang(a) == "en" else draft_en.get(T.tkey(a), "")
+            if faithful(back[j], ref):
+                done[T.tkey(a)] = {"fr": cleaned[i], "ts": int(time.time()), "e": "madlad2"}
                 n += 1
-        log(f"madlad: {n} headlines rewritten")
+            else:
+                bad += 1
+        log(f"madlad: {n} headlines rewritten, {bad} rejected as unfaithful")
     elif key:
         todo = [a for k, a in cand.items() if k not in done]
         # foreign-language headlines first (the machine is worst there), then by number of newspapers
