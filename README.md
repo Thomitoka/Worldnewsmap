@@ -40,3 +40,7 @@ NLLB was not used: its licence (CC-BY-NC) forbids commercial use.
 Free engine: with the secrets `AZURE_TRANSLATOR_KEY` and `AZURE_TRANSLATOR_REGION` (Azure Translator, F0 free tier,
 2 million characters a month), `refine.py` translates the top headlines into French at no cost, within a
 character budget per run (2400) and per month (1.8 million). The usage is kept in `refined.json` (`_usage`).
+
+No-card engine: `WNM_MADLAD=1` (set in the workflow) makes `refine.py` translate the top headlines into French with
+MADLAD-400 3B (Apache 2.0, free, CTranslate2 int8), downloaded once from Hugging Face and cached by the workflow.
+If the download or the model fails, the step is skipped and the site keeps the offline translation.

@@ -6,7 +6,9 @@ For the stories covered by several newspapers (the ones at the top of the page) 
 re-reads the original headline together with the machine draft and writes a natural French and
 English headline. Nothing else changes: same files, same format.
 
-Two possible engines (first one with a key wins; with neither, this step does nothing):
+Three possible engines (first available wins; with none, this step does nothing):
+  - WNM_MADLAD=1: MADLAD-400 3B (Apache 2.0), a free translation model run on the machine itself (no key,
+    no card). Only French is refined. Downloaded once (about 3 GB, cached by the workflow).
   - AZURE_TRANSLATOR_KEY (+ AZURE_TRANSLATOR_REGION): Azure Translator, free tier of 2 million characters
     a month. Only French is refined (the one people read); a monthly character budget keeps it free.
   - ANTHROPIC_API_KEY: a language model, best quality, paid.
@@ -17,6 +19,8 @@ Env:
     WNM_LLM_MODEL    model (default claude-haiku-5-5)
     WNM_LLM_MAX      most new headlines refined per run (default 250)
     WNM_LLM_MIN_SRC  least newspapers covering a story to be refined (default 2)
+    WNM_MADLAD_MAX   headlines per run with MADLAD (default 300); WNM_MADLAD_SECONDS time budget (default 900)
+    WNM_MADLAD_REPO  Hugging Face repository of the CTranslate2 model; WNM_MODEL_DIR where it is kept
     AZURE_FREE_CHARS_MONTH  characters allowed per month on Azure (default 1800000, below the free 2 million)
     AZURE_CHARS_RUN         characters allowed per run on Azure (default 2400, about 30 headlines)
     WNM_SITE_URL     published site, to learn what is already refined (default: GitHub Pages of the repository)
@@ -138,6 +142,65 @@ def azure(key, region, rows):
     raise RuntimeError(last)
 
 
+MADLAD_REPOS = ["Nextcloud-AI/madlad400-3b-mt-ct2-int8", "Heng666/madlad400-3b-mt-ct2-int8"]
+MADLAD_FILES = ["config.json", "shared_vocabulary.json", "spiece.model", "model.bin"]
+
+
+def madlad_dir():
+    """Download the model once (cached between runs by the workflow). Returns its folder or None."""
+    base = os.environ.get("WNM_MODEL_DIR", os.path.expanduser("~/.cache/wnm-madlad"))
+    repos = [os.environ["WNM_MADLAD_REPO"]] if os.environ.get("WNM_MADLAD_REPO") else MADLAD_REPOS
+    for repo in repos:
+        d = os.path.join(base, repo.replace("/", "__"))
+        if all(os.path.exists(os.path.join(d, f)) for f in MADLAD_FILES):
+            return d
+        try:
+            os.makedirs(d, exist_ok=True)
+            t0 = time.time()
+            for f in MADLAD_FILES:
+                dst = os.path.join(d, f)
+                if os.path.exists(dst):
+                    continue
+                with urllib.request.urlopen("https://huggingface.co/%s/resolve/main/%s" % (repo, f), timeout=120) as r, \
+                        open(dst + ".part", "wb") as out:
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                os.replace(dst + ".part", dst)
+            log(f"model {repo} downloaded in {time.time() - t0:.0f}s")
+            return d
+        except Exception as e:  # noqa: BLE001
+            log("cannot get model", repo, str(e)[:150])
+    return None
+
+
+def madlad(texts, deadline):
+    """texts -> French texts ('' where not done). MADLAD-400 through CTranslate2."""
+    if os.environ.get("WNM_MADLAD_FAKE"):
+        return ["FR:" + t[:40] for t in texts]
+    import ctranslate2
+    import sentencepiece as spm
+    d = madlad_dir()
+    if not d:
+        return [""] * len(texts)
+    sp = spm.SentencePieceProcessor(model_file=os.path.join(d, "spiece.model"))
+    tr = ctranslate2.Translator(d, device="cpu", compute_type="int8", inter_threads=1,
+                                intra_threads=os.cpu_count() or 2)
+    out = []
+    for i in range(0, len(texts), 16):
+        if time.time() > deadline:
+            out += [""] * (len(texts) - i)
+            break
+        part = texts[i:i + 16]
+        toks = [sp.encode("<2fr> " + t, out_type=str) + ["</s>"] for t in part]
+        res = tr.translate_batch(toks, beam_size=3, max_batch_size=16, max_decoding_length=160,
+                                 no_repeat_ngram_size=4)
+        out += [sp.decode(r.hypotheses[0]) for r in res]
+    return out
+
+
 def main():
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     files = T.article_files(OUT)
@@ -165,7 +228,7 @@ def main():
     akey = os.environ.get("AZURE_TRANSLATOR_KEY", "").strip()
     aregion = os.environ.get("AZURE_TRANSLATOR_REGION", "").strip()
 
-    if not key and akey:
+    if not key and akey and not os.environ.get("WNM_MADLAD"):
         # free engine: French only, limited by a monthly and a per-run character budget
         month_cap = int(os.environ.get("AZURE_FREE_CHARS_MONTH", "1800000"))
         run_cap = int(os.environ.get("AZURE_CHARS_RUN", "2400"))
@@ -194,6 +257,24 @@ def main():
                 v = clean(got.get(j), a["t"])
                 if v:
                     done[T.tkey(a)] = {"fr": v, "ts": int(time.time())}
+    elif not key and os.environ.get("WNM_MADLAD"):
+        deadline = time.time() + float(os.environ.get("WNM_MADLAD_SECONDS", "900"))
+        todo = [a for k, a in cand.items() if k not in done and T.src_lang(a) != "fr"]
+        todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
+        pick = todo[:int(os.environ.get("WNM_MADLAD_MAX", "300"))]
+        log(f"madlad: {len(cand)} headlines in stories, {len(done)} already refined, translating {len(pick)}")
+        try:
+            got = madlad([a["t"][:300] for a in pick], deadline) if pick else []
+        except Exception as e:  # noqa: BLE001
+            log("madlad failed:", str(e)[:200])
+            got = []
+        n = 0
+        for a, v in zip(pick, got):
+            v = clean(v, a["t"])
+            if v and T.plausible(a["t"], v):
+                done[T.tkey(a)] = {"fr": v, "ts": int(time.time())}
+                n += 1
+        log(f"madlad: {n} headlines rewritten")
     elif key:
         todo = [a for k, a in cand.items() if k not in done]
         # foreign-language headlines first (the machine is worst there), then by number of newspapers
