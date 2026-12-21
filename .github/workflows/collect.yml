@@ -128,13 +128,22 @@ jobs:
     needs: [collect, translate]
     if: ${{ always() && needs.collect.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install what the free translation model needs
+        run: pip install --quiet ctranslate2 sentencepiece
+
+      - name: Cache the free translation model (MADLAD-400, about 3 GB)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/wnm-madlad
+          key: madlad-v1
 
       - uses: actions/download-artifact@v4
         with:
@@ -159,6 +168,10 @@ jobs:
           # optional secrets (Settings > Secrets > Actions). Without any of them, no careful rewriting.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           WNM_LLM_MAX: "60"
+          # free model run on the machine itself: no key, no card
+          WNM_MADLAD: "1"
+          WNM_MADLAD_MAX: "200"
+          WNM_MADLAD_SECONDS: "600"
           # free engine (Azure Translator, 2 million characters a month free): secrets of the repository
           AZURE_TRANSLATOR_KEY: ${{ secrets.AZURE_TRANSLATOR_KEY }}
           AZURE_TRANSLATOR_REGION: ${{ secrets.AZURE_TRANSLATOR_REGION }}
