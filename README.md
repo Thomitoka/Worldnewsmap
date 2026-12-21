@@ -27,3 +27,12 @@ Carte du monde de l'actualité : chaque article est placé là où l'histoire se
 - **Poids** : ≈ 200 Mo de données par mise à jour (24 h complètes + 7 jours). Pour une grosse audience, passer les données sur un stockage dédié (Cloudflare R2, gratuit jusqu'à 10 Go).
 - **Carte des rues** (zoom très proche) : tuiles OpenStreetMap. Leurs serveurs gratuits ne sont pas faits pour une app à fort trafic : prévoir un fournisseur (MapTiler, Stadia…) avant le lancement public, à régler via `window.WNM_CONFIG = { streetTiles: "https://…/{z}/{x}/{y}.png" }` dans `index.html`.
 - **Crédits** : GDELT Project, Google News, GeoNames (CC BY 4.0), Argos Translate / OPUS-MT (CC BY 4.0), OpenStreetMap (ODbL).
+
+
+## Careful translation of the big stories (refine.py)
+
+The offline translator is literal. For stories covered by several newspapers, `refine.py` asks a language
+model (Claude Haiku, `WNM_LLM_MODEL`) to rewrite the French and English headline from the original + the
+machine draft. Needs the repository secret `ANTHROPIC_API_KEY`; without it nothing changes.
+At most `WNM_LLM_MAX` (250) new headlines per run; already refined ones are remembered in `refined.json`.
+NLLB was not used: its licence (CC-BY-NC) forbids commercial use.

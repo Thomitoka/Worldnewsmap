@@ -297,7 +297,7 @@ def translate_items(eng, items, deadline):
             if time.time() > deadline:
                 break
             part = lst[i:i + CH]
-            beam = 1 if any(k.startswith("s\x1f") for k, _ in part) else 2
+            beam = 1 if any(k.startswith("s\x1f") for k, _ in part) else 3
             try:
                 if src == "en":
                     eng_txt = {k: t for k, t in part}
@@ -403,6 +403,18 @@ def run_stories():
         print("stories: skipped (%s)" % e, flush=True)
 
 
+def run_refine():
+    # then, with a key, the headlines of the big stories are rewritten carefully (refine.py).
+    # Never lets a failure there stop the publication.
+    try:
+        import runpy
+        runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "refine.py"), run_name="__main__")
+    except SystemExit:
+        pass
+    except Exception as e:
+        print("refine: skipped (%s)" % e, flush=True)
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "all"
     if cmd == "plan":
@@ -412,11 +424,13 @@ def main(argv):
     elif cmd == "merge":
         merge()
         run_stories()
+        run_refine()
     else:
         plan()
         shard(0, 1)
         merge()
         run_stories()
+        run_refine()
 
 
 if __name__ == "__main__":
