@@ -156,6 +156,9 @@ jobs:
           WNM_OUT: out
           WNM_WORK: work
           WNM_TR_LANGS: "fr,en"
+          # optional: secret of the repository (Settings > Secrets > Actions). Without it, no careful rewriting.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WNM_LLM_MAX: "250"
         run: |
           tar -xzf site.tgz
           python pipeline/translate.py merge
