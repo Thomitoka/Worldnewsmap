@@ -6,7 +6,10 @@ For the stories covered by several newspapers (the ones at the top of the page) 
 re-reads the original headline together with the machine draft and writes a natural French and
 English headline. Nothing else changes: same files, same format.
 
-Needs a key in the environment variable ANTHROPIC_API_KEY. Without it this step does nothing.
+Two possible engines (first one with a key wins; with neither, this step does nothing):
+  - AZURE_TRANSLATOR_KEY (+ AZURE_TRANSLATOR_REGION): Azure Translator, free tier of 2 million characters
+    a month. Only French is refined (the one people read); a monthly character budget keeps it free.
+  - ANTHROPIC_API_KEY: a language model, best quality, paid.
 
 Env:
     WNM_OUT          folder with the articles and their translations (default ../out)
@@ -14,6 +17,8 @@ Env:
     WNM_LLM_MODEL    model (default claude-haiku-5-5)
     WNM_LLM_MAX      most new headlines refined per run (default 250)
     WNM_LLM_MIN_SRC  least newspapers covering a story to be refined (default 2)
+    AZURE_FREE_CHARS_MONTH  characters allowed per month on Azure (default 1800000, below the free 2 million)
+    AZURE_CHARS_RUN         characters allowed per run on Azure (default 2400, about 30 headlines)
     WNM_SITE_URL     published site, to learn what is already refined (default: GitHub Pages of the repository)
     WNM_TR_LANGS     languages (default "fr,en")
 """
@@ -113,6 +118,26 @@ def ask(key, rows):
     raise RuntimeError(last)
 
 
+def azure(key, region, rows):
+    """rows -> {id: french text}. One call, up to 100 texts."""
+    url = os.environ.get("AZURE_URL", "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=fr")
+    hdr = {"Ocp-Apim-Subscription-Key": key, "Content-Type": "application/json"}
+    if region:
+        hdr["Ocp-Apim-Subscription-Region"] = region
+    req = urllib.request.Request(url, data=json.dumps([{"Text": r["original"]} for r in rows]).encode("utf-8"),
+                                 headers=hdr)
+    last = None
+    for n in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            return {rows[i]["id"]: d["translations"][0]["text"] for i, d in enumerate(data)}
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(2 + 3 * n)
+    raise RuntimeError(last)
+
+
 def main():
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     files = T.article_files(OUT)
@@ -132,9 +157,44 @@ def main():
             if (a.get("gn") or 1) >= MIN_SRC and a.get("t"):
                 cand[k] = a
     live = {k for k in seen}
+    usage = done.pop("_usage", None) if isinstance(done.get("_usage"), dict) else None
+    month = time.strftime("%Y-%m", time.gmtime())
+    if not usage or usage.get("month") != month:
+        usage = {"month": month, "chars": 0}
     done = {k: v for k, v in done.items() if k in live and isinstance(v, dict)}   # forget what left the site
+    akey = os.environ.get("AZURE_TRANSLATOR_KEY", "").strip()
+    aregion = os.environ.get("AZURE_TRANSLATOR_REGION", "").strip()
 
-    if key:
+    if not key and akey:
+        # free engine: French only, limited by a monthly and a per-run character budget
+        month_cap = int(os.environ.get("AZURE_FREE_CHARS_MONTH", "1800000"))
+        run_cap = int(os.environ.get("AZURE_CHARS_RUN", "2400"))
+        left = min(run_cap, month_cap - usage["chars"])
+        todo = [a for k, a in cand.items() if k not in done and T.src_lang(a) != "fr"]
+        todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
+        pick, used = [], 0
+        for a in todo:
+            n = len(a["t"][:300])
+            if used + n > left:
+                break
+            pick.append(a)
+            used += n
+        log(f"azure: {len(cand)} headlines in stories, {len(done)} already refined, translating {len(pick)} "
+            f"({used} characters; {usage['chars']} used this month)")
+        for i in range(0, len(pick), 50):
+            part = pick[i:i + 50]
+            rows = [{"id": j, "original": a["t"][:300]} for j, a in enumerate(part)]
+            try:
+                got = azure(akey, aregion, rows)
+            except Exception as e:  # noqa: BLE001
+                log("azure request failed:", str(e)[:200])
+                break
+            usage["chars"] += sum(len(r["original"]) for r in rows)
+            for j, a in enumerate(part):
+                v = clean(got.get(j), a["t"])
+                if v:
+                    done[T.tkey(a)] = {"fr": v, "ts": int(time.time())}
+    elif key:
         todo = [a for k, a in cand.items() if k not in done]
         # foreign-language headlines first (the machine is worst there), then by number of newspapers
         todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
@@ -174,7 +234,7 @@ def main():
                 if all(v.values()):
                     done[T.tkey(a)] = {**v, "ts": int(time.time())}
     else:
-        log("no ANTHROPIC_API_KEY: nothing new is refined (earlier refinements are still applied)")
+        log("no key (Azure or Anthropic): nothing new is refined (earlier refinements are still applied)")
 
     # put the refined headlines into the side files
     changed = 0
@@ -193,7 +253,7 @@ def main():
                     changed += 1
             if ch:
                 T.dump(sp, sd)
-    T.dump(os.path.join(OUT, "refined.json"), done)
+    T.dump(os.path.join(OUT, "refined.json"), {**done, "_usage": usage})
     log(f"{len(done)} refined headlines kept, {changed} lines rewritten")
 
 

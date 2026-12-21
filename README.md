@@ -36,3 +36,7 @@ model (Claude Haiku, `WNM_LLM_MODEL`) to rewrite the French and English headline
 machine draft. Needs the repository secret `ANTHROPIC_API_KEY`; without it nothing changes.
 At most `WNM_LLM_MAX` (250) new headlines per run; already refined ones are remembered in `refined.json`.
 NLLB was not used: its licence (CC-BY-NC) forbids commercial use.
+
+Free engine: with the secrets `AZURE_TRANSLATOR_KEY` and `AZURE_TRANSLATOR_REGION` (Azure Translator, F0 free tier,
+2 million characters a month), `refine.py` translates the top headlines into French at no cost, within a
+character budget per run (2400) and per month (1.8 million). The usage is kept in `refined.json` (`_usage`).
