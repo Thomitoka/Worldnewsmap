@@ -1056,6 +1056,21 @@ def best_gkg_location(field):
             "n": a["n"], "mentions": mentions, "lat": a["lat"], "lon": a["lon"]}
 
 
+TLD_CC = {"uk": "GB"}
+
+
+def tld_cc(url):
+    """Country code of a national domain (.vn -> VN); '' for .com / .org / .net and the like."""
+    try:
+        host = url.split("/")[2].split(":")[0].lower()
+    except IndexError:
+        return ""
+    tld = host.rsplit(".", 1)[-1]
+    if len(tld) != 2:
+        return ""
+    return TLD_CC.get(tld, tld.upper())
+
+
 def collect_gdelt(gz):
     out, seen_files = [], 0
 
@@ -1100,6 +1115,13 @@ def collect_gdelt(gz):
                 if loc["level"] == 0 and loc["mentions"] < 3:
                     bump("gdelt_place", "dropped")
                     continue
+                # a national newspaper (.vn) rarely covers a place that GDELT mentions only once or twice
+                # in another country: the page was probably tagged by a stray name (Shopee -> Shanghai)
+                home = tld_cc(row[4])
+                if home and home != cc and loc["n"] < 3 and loc["mentions"] < 4 and gz.countries.get(home):
+                    cc = home
+                    loc = dict(loc, level=0)
+                    bump("gdelt_place", "home_country")
                 k = gz.countries.get(cc)
                 if not k:
                     bump("gdelt_place", "dropped")
