@@ -201,6 +201,16 @@ def madlad(texts, deadline):
     return out
 
 
+WEAK = {"vi", "th", "id", "ms", "tr", "hi", "bn", "ur", "fa", "he", "el", "uk", "ro", "hu", "cs", "pl", "sv", "fi", "ko", "ja", "zh", "ar", "ru"}
+
+
+def rank(a):
+    """Higher = refined sooner: stories first, then languages the pivot handles badly, then the newest."""
+    lang = T.src_lang(a)
+    return ((a.get("gn") or 1) * 2 + (6 if lang in WEAK else 3 if lang not in ("fr", "en") else 0)
+            + (2 if re.search(r"\d", a.get("t", "")) else 0), a.get("ts") or 0)
+
+
 def main():
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     files = T.article_files(OUT)
@@ -217,7 +227,7 @@ def main():
             if not k or k in seen:
                 continue
             seen.add(k)
-            if (a.get("gn") or 1) >= MIN_SRC and a.get("t"):
+            if a.get("t"):
                 cand[k] = a
     live = {k for k in seen}
     usage = done.pop("_usage", None) if isinstance(done.get("_usage"), dict) else None
@@ -234,7 +244,7 @@ def main():
         run_cap = int(os.environ.get("AZURE_CHARS_RUN", "2400"))
         left = min(run_cap, month_cap - usage["chars"])
         todo = [a for k, a in cand.items() if k not in done and T.src_lang(a) != "fr"]
-        todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
+        todo.sort(key=rank, reverse=True)
         pick, used = [], 0
         for a in todo:
             n = len(a["t"][:300])
@@ -260,7 +270,7 @@ def main():
     elif not key and os.environ.get("WNM_MADLAD"):
         deadline = time.time() + float(os.environ.get("WNM_MADLAD_SECONDS", "900"))
         todo = [a for k, a in cand.items() if k not in done and T.src_lang(a) != "fr"]
-        todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
+        todo.sort(key=rank, reverse=True)
         pick = todo[:int(os.environ.get("WNM_MADLAD_MAX", "300"))]
         log(f"madlad: {len(cand)} headlines in stories, {len(done)} already refined, translating {len(pick)}")
         try:
@@ -278,7 +288,7 @@ def main():
     elif key:
         todo = [a for k, a in cand.items() if k not in done]
         # foreign-language headlines first (the machine is worst there), then by number of newspapers
-        todo.sort(key=lambda a: (-((a.get("gn") or 1) + (3 if T.src_lang(a) not in ("fr", "en") else 0)), -(a.get("ts") or 0)))
+        todo.sort(key=rank, reverse=True)
         todo = todo[:MAX_NEW]
         log(f"{len(cand)} headlines in stories, {len(done)} already refined, refining {len(todo)}")
         # machine drafts, to show the model what the machine did
