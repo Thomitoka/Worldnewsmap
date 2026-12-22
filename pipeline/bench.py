@@ -58,7 +58,7 @@ try:
     import torch
     from transformers import MarianMTModel, MarianTokenizer
     t0 = time.time()
-    cache, out, found = {}, [], set()
+    cache, out, found, errs = {}, [], set(), []
     for r in rows:
         l = r["l"]
         if l not in cache:
@@ -68,7 +68,8 @@ try:
                     cache[l] = (MarianTokenizer.from_pretrained(repo), MarianMTModel.from_pretrained(repo).eval(), repo)
                     found.add(repo)
                     break
-                except Exception:  # noqa: BLE001
+                except Exception as e:  # noqa: BLE001
+                    errs.append(f"{repo}: {repr(e)[:160]}")
                     continue
         m = cache[l]
         if not m:
@@ -81,6 +82,7 @@ try:
     cols["OPUS-MT paire"] = out
     timing["OPUS-MT paire"] = time.time() - t0
     notes.append("OPUS-MT repositories found: " + (", ".join(sorted(found)) or "none"))
+    notes += ["OPUS-MT error " + x for x in errs[:12]]
 except Exception as e:  # noqa: BLE001
     notes.append("OPUS-MT failed: " + repr(e)[:200])
     traceback.print_exc()

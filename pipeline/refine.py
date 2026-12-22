@@ -206,7 +206,7 @@ def madlad(texts, deadline, tgt="fr"):
 WEAK = {"vi", "th", "id", "ms", "tr", "hi", "bn", "ur", "fa", "he", "el", "uk", "ro", "hu", "cs", "pl", "sv", "fi", "ko", "ja", "zh", "ar", "ru"}
 
 
-AGREE = float(os.environ.get("WNM_AGREE", "0.45"))
+AGREE = float(os.environ.get("WNM_AGREE", "0.35"))
 
 
 def words(text):
@@ -278,11 +278,28 @@ def m2m100(texts, langs, deadline):
 
 
 def agree(a, b):
-    """Share of content words two French translations have in common (0..1)."""
+    """How much two French translations of the same headline agree (0..1): chrF++ both ways (character n-grams
+    and word bigrams, from sacrebleu). On the 37 benchmark titles it separated invented sentences from real ones
+    better than word overlap. Falls back to word overlap if sacrebleu cannot be installed."""
+    global _CHRF
+    if _CHRF is None:
+        try:
+            from sacrebleu.metrics import CHRF
+        except ImportError:
+            import subprocess
+            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "sacrebleu"], check=False, timeout=300)
+            try:
+                from sacrebleu.metrics import CHRF
+            except ImportError:
+                CHRF = None
+        _CHRF = CHRF(word_order=2, beta=1) if CHRF else False
+    if _CHRF:
+        return (_CHRF.sentence_score(a, [b]).score + _CHRF.sentence_score(b, [a]).score) / 200
     x, y = words(a), words(b)
-    return len(x & y) / max(1, min(len(x), len(y)))
+    return 0.8 * len(x & y) / max(1, min(len(x), len(y)))      # same scale as chrF++ (threshold 0.35 ~ 0.45 of words)
 
 
+_CHRF = None
 BOILER = re.compile(r"(?i)(copyright|tous droits r[ée]serv|©|\ball rights\b|cette page|cat[ée]gorie\s*:)")
 
 
