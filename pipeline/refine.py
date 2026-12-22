@@ -26,6 +26,7 @@ Env:
     WNM_SITE_URL     published site, to learn what is already refined (default: GitHub Pages of the repository)
     WNM_TR_LANGS     languages (default "fr,en")
 """
+import html
 import json
 import os
 import re
@@ -92,7 +93,7 @@ def clean(v, src):
     """A model answer is data too: keep plain text of sensible length only."""
     if not isinstance(v, str):
         return ""
-    v = re.sub(r"<[^>]*>", "", v).replace("\n", " ").strip()
+    v = T.tidy(html.unescape(re.sub(r"<[^>]*>", "", v)).replace("\n", " ").strip())
     v = re.sub(r"\s{2,}", " ", v)
     if len(v) < 3 or len(v) > 3 * len(src) + 60:
         return ""
@@ -205,6 +206,9 @@ def madlad(texts, deadline, tgt="fr"):
 WEAK = {"vi", "th", "id", "ms", "tr", "hi", "bn", "ur", "fa", "he", "el", "uk", "ro", "hu", "cs", "pl", "sv", "fi", "ko", "ja", "zh", "ar", "ru"}
 
 
+AGREE = float(os.environ.get("WNM_AGREE", "0.45"))
+
+
 def words(text):
     """Content words, lower-case, no accents, crude singular: enough to compare two translations."""
     t = unicodedata.normalize("NFKD", text.lower())
@@ -232,6 +236,54 @@ def sane(src, fr):
     nums = set(re.findall(r"\d{2,}", squash(src)))
     out = squash(fr)
     return all(n in out for n in nums)
+
+
+def m2m100(texts, langs, deadline):
+    """Second, independent engine (M2M100 418M, MIT licence) used only to check MADLAD. '' where not done."""
+    if os.environ.get("WNM_MADLAD_FAKE"):
+        return ["FR:" + t[:40] for t in texts]
+    try:
+        import torch
+        from transformers import M2M100ForConditionalGeneration, M2M100Tokenizer
+    except ImportError:
+        import subprocess
+        for args in (["torch", "--index-url", "https://download.pytorch.org/whl/cpu"], ["transformers", "sentencepiece"]):
+            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", *args], check=False, timeout=900)
+        import torch
+        from transformers import M2M100ForConditionalGeneration, M2M100Tokenizer
+    tok = M2M100Tokenizer.from_pretrained("facebook/m2m100_418M")
+    mdl = M2M100ForConditionalGeneration.from_pretrained("facebook/m2m100_418M").eval()
+    known = set(tok.lang_code_to_id) if hasattr(tok, "lang_code_to_id") else set()
+    out = [""] * len(texts)
+    order = sorted(range(len(texts)), key=lambda i: (langs[i], len(texts[i])))
+    i = 0
+    while i < len(order):
+        if time.time() > deadline:
+            break
+        lang = langs[order[i]]
+        grp = []
+        while i < len(order) and langs[order[i]] == lang and len(grp) < 8:
+            grp.append(order[i])
+            i += 1
+        if known and lang not in known:
+            continue
+        tok.src_lang = lang
+        enc = tok([texts[j] for j in grp], return_tensors="pt", padding=True, truncation=True, max_length=160)
+        with torch.no_grad():
+            g = mdl.generate(**enc, forced_bos_token_id=tok.get_lang_id("fr"), num_beams=4, max_new_tokens=110,
+                             no_repeat_ngram_size=4)
+        for j, v in zip(grp, tok.batch_decode(g, skip_special_tokens=True)):
+            out[j] = v
+    return out
+
+
+def agree(a, b):
+    """Share of content words two French translations have in common (0..1)."""
+    x, y = words(a), words(b)
+    return len(x & y) / max(1, min(len(x), len(y)))
+
+
+BOILER = re.compile(r"(?i)(copyright|tous droits r[ée]serv|©|\ball rights\b|cette page|cat[ée]gorie\s*:)")
 
 
 def rank(a):
@@ -309,32 +361,38 @@ def main():
         except Exception as e:  # noqa: BLE001
             log("madlad failed:", str(e)[:200])
             got = []
-        # English drafts of the machine, to check that MADLAD stayed faithful
-        draft_en = {}
+        # machine drafts now on the site (Argos), to know what we keep when the engines disagree
+        draft_fr = {}
         for path in files:
-            sd = T.load(T.side(path, "en"), {}) or {}
+            sd = T.load(T.side(path, "fr"), {}) or {}
             for a, t in zip(T.arts_of(path), sd.get("t", [])):
                 if t:
-                    draft_en[T.tkey(a)] = t
+                    draft_fr[T.tkey(a)] = t
         cleaned = [clean(v, a["t"]) for a, v in zip(pick, got)]
-        idx = [i for i, v in enumerate(cleaned) if v and T.plausible(pick[i]["t"], v) and sane(pick[i]["t"], v)]
         try:
-            back = madlad([cleaned[i] for i in idx], deadline + 240, "en") if idx else []
+            second = m2m100([a["t"][:300] for a in pick], [T.src_lang(a) or "xx" for a in pick],
+                            time.time() + float(os.environ.get("WNM_M2M_SECONDS", "700")))
         except Exception as e:  # noqa: BLE001
-            log("madlad back-check failed:", str(e)[:200])
-            back = []
-        n = bad = 0
-        for j, i in enumerate(idx):
-            a = pick[i]
-            if j >= len(back) or not back[j]:
-                continue                                  # not checked in time: leave it for the next run
-            ref = a["t"] if T.src_lang(a) == "en" else draft_en.get(T.tkey(a), "")
-            if faithful(back[j], ref):
-                done[T.tkey(a)] = {"fr": cleaned[i], "ts": int(time.time()), "e": "madlad2"}
+            log("m2m100 failed:", str(e)[:200])
+            second = [""] * len(pick)
+        second = [clean(v, a["t"]) for a, v in zip(pick, second)]
+        n = kept = orig = 0
+        for i, a in enumerate(pick):
+            k, mad, m2 = T.tkey(a), cleaned[i], second[i]
+            if not mad and not m2:
+                continue                                      # nothing done in time: next run
+            good = (mad and T.plausible(a["t"], mad) and sane(a["t"], mad) and m2 and agree(mad, m2) >= AGREE)
+            if good:
+                done[k] = {"fr": mad, "ts": int(time.time()), "e": "madlad2"}
                 n += 1
+                continue
+            dr = draft_fr.get(k, "")
+            if not dr or BOILER.search(dr) or not sane(a["t"], dr) or not T.plausible(a["t"], dr):
+                done[k] = {"fr": a["t"][:300], "ts": int(time.time()), "e": "orig"}   # better the original than nonsense
+                orig += 1
             else:
-                bad += 1
-        log(f"madlad: {n} headlines rewritten, {bad} rejected as unfaithful")
+                kept += 1
+        log(f"madlad: {n} accepted (two engines agree), {kept} left to the machine draft, {orig} kept in the original language")
     elif key:
         todo = [a for k, a in cand.items() if k not in done]
         # foreign-language headlines first (the machine is worst there), then by number of newspapers
