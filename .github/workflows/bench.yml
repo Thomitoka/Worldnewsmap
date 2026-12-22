@@ -1,0 +1,43 @@
+name: Benchmark traduction
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers sentencepiece ctranslate2 protobuf huggingface_hub
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/wnm-madlad
+          key: madlad-v1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bench-hf-v1
+      - name: Run
+        run: python pipeline/bench.py
+      - name: Show
+        run: cat pipeline/bench_results.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the result in the repository
+        run: |
+          mkdir -p bench
+          cp pipeline/bench_results.md bench/bench_results.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bench/bench_results.md
+          git commit -m "bench results" || exit 0
+          git pull --rebase -q || true
+          git push
