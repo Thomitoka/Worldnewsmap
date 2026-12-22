@@ -216,9 +216,22 @@ def faithful(back, reference):
     """MADLAD sometimes invents a fluent sentence unrelated to the headline. Its French is translated back into
     English and compared with the machine's English draft: an invention shares (almost) nothing with it."""
     ref, got = words(reference), words(back)
-    if len(ref) < 3 or not got:
-        return True                                    # nothing to compare with: trust the model
-    return len(ref & got) / min(len(ref), len(got)) >= 0.15
+    if len(ref) < 2 or not got:
+        return False                                   # nothing to check it against: keep the machine draft
+    return len(ref & got) / min(len(ref), len(got)) >= 0.25
+
+
+WIKI = re.compile(r"(?i)^(cat[ée]gorie\s*:|article d[ée]taill[ée]|cette page|voir aussi|portail |notes? et r[ée]f|r[ée]f[ée]rences?\b|liens? externes?)")
+
+
+def sane(src, fr):
+    """Cheap checks on the French: no encyclopedia boilerplate, and every number of the source is still there."""
+    if WIKI.search(fr.strip()):
+        return False
+    squash = lambda x: re.sub(r"[\s.,\u202f\u00a0]", "", x)  # noqa: E731
+    nums = set(re.findall(r"\d{2,}", squash(src)))
+    out = squash(fr)
+    return all(n in out for n in nums)
 
 
 def rank(a):
@@ -304,7 +317,7 @@ def main():
                 if t:
                     draft_en[T.tkey(a)] = t
         cleaned = [clean(v, a["t"]) for a, v in zip(pick, got)]
-        idx = [i for i, v in enumerate(cleaned) if v and T.plausible(pick[i]["t"], v)]
+        idx = [i for i, v in enumerate(cleaned) if v and T.plausible(pick[i]["t"], v) and sane(pick[i]["t"], v)]
         try:
             back = madlad([cleaned[i] for i in idx], deadline + 240, "en") if idx else []
         except Exception as e:  # noqa: BLE001
