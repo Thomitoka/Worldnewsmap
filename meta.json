@@ -1,0 +1,58 @@
+{
+ "generated": "2026-12-26T13:15:42.671859+00:00",
+ "count": 47756,
+ "overview": 25000,
+ "window_h": 24,
+ "took_s": 419.5,
+ "stats": {
+  "sources": {
+   "gnews": 14496,
+   "rss": 425,
+   "gdelt": 32835
+  },
+  "categories": {
+   "general": 14370,
+   "health": 3899,
+   "culture": 3758,
+   "conflict": 4615,
+   "economy": 3568,
+   "society": 4299,
+   "politics": 5326,
+   "tech": 1040,
+   "disaster": 3730,
+   "sport": 2369,
+   "environment": 782
+  },
+  "precision": {
+   "2": 24939,
+   "0": 19855,
+   "1": 2633,
+   "3": 329
+  },
+  "gdelt_place": {
+   "gdelt": 7208,
+   "title": 4768,
+   "dropped": 1822,
+   "home_country": 301
+  },
+  "local": {
+   "refined": 424
+  },
+  "errors": [
+   "('section', 'HEALTH', ('GB', 'en-GB', 'GB', 'GB:en'), None) -> HTTPError",
+   "('geo', 'Port Said', ('EG', 'ar', 'EG', 'EG:ar'), 'Port Said') -> HTTPError",
+   "('geo', 'Esna', ('EG', 'ar', 'EG', 'EG:ar'), 'Esna') -> HTTPError",
+   "('geo', 'Las Tunas', ('CU', 'es-419', 'CU', 'CU:es-419'), 'Las Tunas') -> HTTPError",
+   "('geo', 'Thuận An', ('VN', 'vi', 'VN', 'VN:vi'), 'Thuận An') -> HTTPError",
+   "('https://www.timesofisrael.com/feed/', 'en') -> HTTPError",
+   "('https://www.cbc.ca/webfeed/rss/rss-world', 'en') -> TimeoutError"
+  ],
+  "previews": {
+   "found": 9930,
+   "pictures": 9615,
+   "tried": 11671,
+   "queued": 11671
+  },
+  "error_count": 7
+ }
+}
