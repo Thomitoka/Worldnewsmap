@@ -1,0 +1,60 @@
+{
+ "generated": "2027-01-02T15:23:41.841388+00:00",
+ "count": 55140,
+ "overview": 25000,
+ "window_h": 24,
+ "took_s": 399.3,
+ "stats": {
+  "sources": {
+   "rss": 530,
+   "gnews": 14166,
+   "gdelt": 40444
+  },
+  "categories": {
+   "conflict": 8053,
+   "general": 17017,
+   "politics": 7137,
+   "disaster": 4059,
+   "society": 4457,
+   "health": 4219,
+   "sport": 2604,
+   "culture": 2012,
+   "tech": 1127,
+   "economy": 3705,
+   "environment": 750
+  },
+  "precision": {
+   "0": 24323,
+   "2": 26904,
+   "3": 372,
+   "1": 3541
+  },
+  "gdelt_place": {
+   "dropped": 1667,
+   "gdelt": 7209,
+   "title": 6478,
+   "home_country": 299
+  },
+  "local": {
+   "refined": 453
+  },
+  "errors": [
+   "('geo', 'Tanta', ('EG', 'ar', 'EG', 'EG:ar'), 'Tanta') -> HTTPError",
+   "('geo', 'Esna', ('EG', 'ar', 'EG', 'EG:ar'), 'Esna') -> HTTPError",
+   "('geo', 'Las Tunas', ('CU', 'es-419', 'CU', 'CU:es-419'), 'Las Tunas') -> HTTPError",
+   "('geo', 'Sai Mai', ('TH', 'th', 'TH', 'TH:th'), 'Sai Mai') -> HTTPError",
+   "('geo', 'Thuận An', ('VN', 'vi', 'VN', 'VN:vi'), 'Thuận An') -> HTTPError",
+   "('https://www.france24.com/en/rss', 'en') -> HTTPError",
+   "('https://www.france24.com/fr/rss', 'fr') -> HTTPError",
+   "('https://www.timesofisrael.com/feed/', 'en') -> HTTPError",
+   "('https://www.cbc.ca/webfeed/rss/rss-world', 'en') -> TimeoutError"
+  ],
+  "previews": {
+   "found": 11831,
+   "pictures": 11358,
+   "tried": 13210,
+   "queued": 13210
+  },
+  "error_count": 9
+ }
+}
